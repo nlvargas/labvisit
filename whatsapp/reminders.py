@@ -7,6 +7,8 @@ from django.conf import settings
 from django.utils import timezone
 
 from .client import get_client
+from orders.models import Order
+
 from .flow import Bot, _order_url
 from .models import Conversation
 
@@ -61,6 +63,9 @@ def send_reminders(now=None, client=None):
             logger.exception("WhatsApp ...%s: reminder failed", conversation.phone[-4:])
             continue
         Conversation.objects.filter(pk=conversation.pk).update(reminder_sent_at=now or timezone.now())
+        if conversation.order_id:
+            # the order keeps the first nudge, so the funnel can tell who booked after one
+            Order.objects.filter(pk=conversation.order_id, nudge_sent_at__isnull=True).update(nudge_sent_at=now or timezone.now())
         logger.info("WhatsApp ...%s: reminder sent in state %s", conversation.phone[-4:], conversation.state)
         sent += 1
     return sent

@@ -80,6 +80,7 @@ class FlowTests(TestCase):
         self.assertIn("Ayuno de 12 horas", quote)
         self.assertEqual(days["kind"], "list")
         self.assertEqual(self.conversation().state, Conversation.State.AWAIT_DAY)
+        self.assertIsNotNone(self.conversation().order.schedule_seen_at)
 
         replies = self.send("reply", reply_id=days["rows"][0][0])
         hours = replies[-1]

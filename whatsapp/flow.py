@@ -475,6 +475,8 @@ def _ask_day(bot, conversation):
         return bot.text("No quedan horas disponibles en los próximos días. El laboratorio te escribirá para coordinar.\n\n"
                         f"Tu solicitud: {_order_url(conversation.order)}")
     conversation.state = State.AWAIT_DAY
+    # same mark as the web's hours page, for the funnel in the panel's metrics
+    Order.objects.filter(pk=conversation.order_id, schedule_seen_at__isnull=True).update(schedule_seen_at=timezone.now())
     rows = [(f"day_{day.date.isoformat()}", day.label, _day_description(day)) for day in days]
     bot.list("¿Qué día quieres la visita?", "Elegir día", rows)
 

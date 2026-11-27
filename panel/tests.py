@@ -127,3 +127,29 @@ class MetricsAndNurseTests(TestCase):
         self.assertNotContains(self.client.get(url), "Pagar en línea")
         Lab.objects.filter(pk=self.lab.pk).update(show_online_payment=True)
         self.assertContains(self.client.get(url), "Pagar en línea")
+
+
+class FunnelTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        cls.lab = Lab.objects.get(slug="biodata")
+
+    def test_one_funnel_per_channel(self):
+        from django.utils import timezone
+        from panel.metrics import funnel
+        fonasa = Coverage.objects.get(lab=self.lab, kind="fonasa")
+        now = timezone.now()
+        details = {"coverage": fonasa, "address": "x", "visit_fee_clp": 1000}
+        Order.objects.create(lab=self.lab, channel=Order.Channel.WHATSAPP)
+        Order.objects.create(lab=self.lab, channel=Order.Channel.WHATSAPP, **details)
+        Order.objects.create(lab=self.lab, channel=Order.Channel.WHATSAPP, schedule_seen_at=now,
+                             nudge_sent_at=now - timedelta(minutes=5), booked_at=now, slot_start=now, **details)
+        Order.objects.create(lab=self.lab, **details)
+        today = timezone.localdate()
+        wa = funnel(self.lab, today, today, Order.Channel.WHATSAPP)
+        self.assertEqual([s["count"] for s in wa["steps"]], [3, 2, 1, 1])
+        self.assertEqual(wa["steps"][1]["lost"], 1)
+        self.assertEqual((wa["nudged"], wa["nudged_booked"]), (1, 1))
+        web = funnel(self.lab, today, today, Order.Channel.WEB)
+        self.assertEqual([s["count"] for s in web["steps"]], [1, 1, 0, 0])

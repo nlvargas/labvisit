@@ -49,11 +49,11 @@
   </div>
 </section>
 
+{% for f in m.funnels %}
 <section class="card">
-  <h2>Reservas por la web, paso a paso</h2>
-  {% if m.funnel.0.count %}
+  <h2>{{ f.title }}</h2>
   <ol class="funnel">
-    {% for step in m.funnel %}
+    {% for step in f.steps %}
     <li>
       <div class="funnel-head"><span>{{ step.label }}</span><strong>{{ step.count }}{% if not forloop.first %} <small class="muted">({% widthratio step.share 1 100 %}%)</small>{% endif %}</strong></div>
       <div class="funnel-bar"><span style="width: {% widthratio step.share 1 100 %}%"></span></div>
@@ -61,11 +61,14 @@
     </li>
     {% endfor %}
   </ol>
-  {% if m.nudged %}<p class="muted small">{{ m.nudged }} recibieron un WhatsApp para terminar su reserva; {{ m.nudged_booked }} reservaron después.</p>{% endif %}
-  {% else %}
-  <p class="muted">Nadie empezó una reserva por la web esta semana.</p>
-  {% endif %}
+  {% if f.nudged %}<p class="muted small">{{ f.nudged }} recibi{{ f.nudged|pluralize:"ó,eron" }} un {{ f.nudge_label }}; {{ f.nudged_booked }} reserv{{ f.nudged_booked|pluralize:"ó,aron" }} después.</p>{% endif %}
 </section>
+{% empty %}
+<section class="card">
+  <h2>Reservas paso a paso</h2>
+  <p class="muted">Nadie empezó una reserva por la web ni por WhatsApp esta semana.</p>
+</section>
+{% endfor %}
 
 <section class="card">
   <h2>Descuentos en ruta</h2>

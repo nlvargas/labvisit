@@ -20,6 +20,35 @@ def _off_hours(moment):
     return local.weekday() >= 5 or not OFFICE_HOURS[0] <= local.hour < OFFICE_HOURS[1]
 
 
+FUNNEL_STEPS = {
+    Order.Channel.WEB: ("Reservas por la web, paso a paso", "Subieron su orden o empezaron a mano",
+                        "Vieron los horarios", "WhatsApp para terminar su reserva"),
+    Order.Channel.WHATSAPP: ("Reservas por WhatsApp, paso a paso", "Enviaron su orden o empezaron sin orden",
+                             "Vieron los días disponibles", "recordatorio por inactividad"),
+}
+
+
+def funnel(lab, first, last, channel):
+    """Orders started in the week on one channel, and how far each one got."""
+    title, started_label, seen_label, nudge_label = FUNNEL_STEPS[channel]
+    started = list(Order.objects.filter(lab=lab, channel=channel, created_at__date__gte=first,
+                                        created_at__date__lte=last))
+    stages = [
+        (started_label, started),
+        ("Completaron previsión y dirección", [o for o in started if o.has_details]),
+        (seen_label, [o for o in started if o.schedule_seen_at or o.booked_at]),
+        ("Reservaron", [o for o in started if o.booked_at]),
+    ]
+    steps = []
+    for i, (label, orders) in enumerate(stages):
+        steps.append({"label": label, "count": len(orders),
+                      "share": len(orders) / len(started) if started else None,
+                      "lost": len(stages[i - 1][1]) - len(orders) if i else 0})
+    nudged = [o for o in started if o.nudge_sent_at]
+    return {"title": title, "steps": steps, "nudge_label": nudge_label, "nudged": len(nudged),
+            "nudged_booked": sum(1 for o in nudged if o.booked_at and o.booked_at > o.nudge_sent_at)}
+
+
 def week_metrics(lab, days):
     first, last = days[0], days[-1]
     visits = list(Order.objects.filter(lab=lab, slot_start__date__gte=first, slot_start__date__lte=last)
@@ -50,21 +79,8 @@ def week_metrics(lab, days):
     to_book = [(o.booked_at - o.created_at).total_seconds() / 60 for o in quotes_booked]
     discounted = [o for o in visits if o.visit_discount_clp]
 
-    # Web funnel: orders started this week and how far each one got.
-    started = list(Order.objects.filter(lab=lab, channel=Order.Channel.WEB, created_at__date__gte=first,
-                                        created_at__date__lte=last))
-    steps = [
-        ("Subieron su orden o empezaron a mano", started),
-        ("Completaron previsión y dirección", [o for o in started if o.has_details]),
-        ("Vieron los horarios", [o for o in started if o.schedule_seen_at or o.booked_at]),
-        ("Reservaron", [o for o in started if o.booked_at]),
-    ]
-    funnel = []
-    for i, (label, orders) in enumerate(steps):
-        share = len(orders) / len(started) if started else None
-        lost = len(steps[i - 1][1]) - len(orders) if i else 0
-        funnel.append({"label": label, "count": len(orders), "share": share, "lost": lost})
-    nudged = [o for o in started if o.nudge_sent_at]
+    web = funnel(lab, first, last, Order.Channel.WEB)
+    whatsapp = funnel(lab, first, last, Order.Channel.WHATSAPP)
 
     return {
         "visits": len(visits),
@@ -87,9 +103,7 @@ def week_metrics(lab, days):
         "quotes": len(quotes),
         "conversion": len(quotes_booked) / len(quotes) if quotes else None,
         "median_to_book": median(to_book) if to_book else None,
-        "funnel": funnel,
-        "nudged": len(nudged),
-        "nudged_booked": sum(1 for o in nudged if o.booked_at and o.booked_at > o.nudge_sent_at),
+        "funnels": [f for f in (web, whatsapp) if f["steps"][0]["count"]],
         "discounted": len(discounted),
         "discount_total": sum(o.visit_discount_clp for o in discounted),
     }
