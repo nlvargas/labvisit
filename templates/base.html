@@ -14,6 +14,7 @@
   {% if lab %}<style>:root { --brand: {{ lab.brand_color }}; --on-brand: {{ lab.on_brand_color }}; --font: {{ lab.font_family|safe }}; --radius: {{ lab.radius }}; --radius-sm: {{ lab.radius_small }}; --pill: {{ lab.pill }}; }</style>{% endif %}
   {% endwith %}
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/motion.js' %}" defer></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {% block header %}{% with lab=request.lab %}{% if lab %}

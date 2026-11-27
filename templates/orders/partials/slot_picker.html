@@ -28,7 +28,7 @@
     {{ booking_form.contact_phone }}
     {% if booking_form.contact_phone.errors %}<span class="error small">{{ booking_form.contact_phone.errors.0 }}</span>{% endif %}
   </label>
-  <button class="btn primary" type="submit">Reservar visita</button>
+  <button class="btn primary" type="submit" data-submit>Reservar visita</button>
 </form>
 <script src="{% static 'js/slots.js' %}" defer></script>
 {% else %}

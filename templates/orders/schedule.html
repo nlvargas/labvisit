@@ -2,7 +2,7 @@
 {% load money %}
 {% block content %}
 {% if not order.is_booked %}{% include "orders/partials/steps.html" with current=4 %}{% endif %}
-<section class="card" id="booking">
+<section class="card" id="booking"{% if order.is_booked %} data-booked{% endif %}>
   {% if order.is_booked %}
     <h1>Visita reservada</h1>
     <p class="booked-slot">{{ slot_label|capfirst }}</p>

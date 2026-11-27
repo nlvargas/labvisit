@@ -35,5 +35,9 @@
   {% include "orders/partials/price.html" %}
   <p class="muted small">Con {{ order.coverage_label }}. Visita en {{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}. <a href="{% url 'order' order.public_id %}">Cambiar</a></p>
 </section>
+<div class="dock" data-dock hidden>
+  <span class="dock-total"><small>Total</small><span data-dock-total></span></span>
+  <a class="btn primary" href="{% url 'schedule' order.public_id %}">Elegir horario</a>
+</div>
 <script src="{% static 'js/search.js' %}" defer></script>
 {% endblock %}

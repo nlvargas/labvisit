@@ -3,7 +3,7 @@
 <ul class="lines">
   {% for line in lines %}
     {% if line.exam %}
-      <li class="line {% if line.selected %}is-on{% elif line.needs_confirmation %}is-ask{% else %}is-off{% endif %}">
+      <li id="line-{{ line.pk }}" class="line {% if line.selected %}is-on{% elif line.needs_confirmation %}is-ask{% else %}is-off{% endif %}">
         <button class="check" aria-pressed="{{ line.selected|yesno:'true,false' }}"
                 hx-post="{% url 'toggle_line' order.public_id line.pk %}" hx-target="#lines" hx-swap="outerHTML">
           <span class="box" aria-hidden="true"></span>
@@ -23,7 +23,7 @@
         {% endif %}
       </li>
     {% elif line.raw_text %}
-      <li class="line is-unknown">
+      <li id="line-{{ line.pk }}" class="line is-unknown">
         <span class="name">«{{ line.raw_text }}»</span>
         <span class="source">{% if line.legible %}No lo encontramos en el catálogo.{% else %}No se lee bien.{% endif %} Búscalo abajo.</span>
       </li>
