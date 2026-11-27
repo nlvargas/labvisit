@@ -163,7 +163,7 @@ class FlowTests(TestCase):
         from .forms import BookingForm, split_phone
 
         def clean(country, number):
-            form = BookingForm({"slot": "x", "phone_country": country, "contact_phone": number})
+            form = BookingForm({"slot": "x", "phone_country": country, "contact_phone": number}, ask_phone=True)
             return form.cleaned_data["contact_phone"] if form.is_valid() else None
 
         self.assertEqual(clean("56", "1234 5678"), "+56912345678")
@@ -175,6 +175,33 @@ class FlowTests(TestCase):
         self.assertEqual(split_phone("+56912345678"), ("56", "12345678"))
         self.assertEqual(split_phone("+541123456789"), ("54", "1123456789"))
         self.assertEqual(split_phone(""), ("56", ""))
+
+    def test_resume_file_progress_and_doubtful_first(self):
+        from .views import visit_progress
+        order = self.upload()
+        self.assertRedirects(self.client.get(reverse("resume", args=[order.public_id])),
+                             reverse("order", args=[order.public_id]))
+        order.coverage = Coverage.objects.get(lab=self.lab, kind="fonasa")
+        order.address, order.visit_fee_clp = "Los Leones 10", 18000
+        order.save()
+        self.assertRedirects(self.client.get(reverse("resume", args=[order.public_id])),
+                             reverse("schedule", args=[order.public_id]), fetch_redirect_response=False)
+        response = self.client.get(reverse("exams", args=[order.public_id]))
+        self.assertContains(response, reverse("order_file", args=[order.public_id]))
+        names = [line.raw_text for line in response.context["lines"]]
+        self.assertEqual(names[0], "Gl...ina")  # the unreadable line comes first
+        self.assertEqual(self.client.get(reverse("order_file", args=[order.public_id])).status_code, 302)
+        prefetch = self.client.get(reverse("schedule", args=[order.public_id]), HTTP_SEC_PURPOSE="prefetch")
+        self.assertEqual(prefetch.status_code, 200)
+        order.refresh_from_db()
+        self.assertIsNone(order.schedule_seen_at)
+        now = timezone.now()
+        order.slot_start, order.booked_at = now + timedelta(hours=1), now
+        self.assertEqual(visit_progress(order, now)["state"], "today")
+        order.en_route_at, order.eta_at = now, now + timedelta(minutes=15)
+        self.assertEqual(visit_progress(order, now)["state"], "en_route")
+        order.completed_at = now
+        self.assertEqual(visit_progress(order, now)["state"], "done")
 
     def test_rejects_unsupported_file(self):
         file = SimpleUploadedFile("orden.txt", b"hola", content_type="text/plain")
@@ -200,7 +227,7 @@ class FlowTests(TestCase):
                              reverse("order", args=[order.public_id]))
         response = self.client.post(reverse("order_details", args=[order.public_id]), {
             "coverage": coverage.pk, "address": "Plaza de Armas, Santiago", "apartment": "Depto 504",
-            "latitude": "-33.4378", "longitude": "-70.6505",
+            "latitude": "-33.4378", "longitude": "-70.6505", "phone_country": "56", "contact_phone": "1234 5678",
         })
         self.assertRedirects(response, reverse("exams", args=[order.public_id]))
         order.refresh_from_db()
@@ -220,10 +247,13 @@ class FlowTests(TestCase):
         response = self.client.get(reverse("schedule", args=[order.public_id]))
         self.assertNotContains(response, "Cómo prepararte")
         self.assertContains(response, "Elige el horario")
+        self.assertContains(response, "Te confirmamos por WhatsApp al +56912345678")
+        self.assertNotContains(response, 'name="contact_phone"')
+        order.refresh_from_db()
+        self.assertIsNotNone(order.schedule_seen_at)
 
         start = slots.available_slots(self.lab)[0].slots[0]
-        response = self.client.post(reverse("book", args=[order.public_id]),
-                                    {"slot": start.isoformat(), "contact_phone": "+56 9 1234 5678"})
+        response = self.client.post(reverse("book", args=[order.public_id]), {"slot": start.isoformat()})
         self.assertRedirects(response, reverse("schedule", args=[order.public_id]) + "#booking")
         order.refresh_from_db()
         self.assertEqual(order.slot_start, start)
@@ -664,7 +694,8 @@ class IsapreFormTests(TestCase):
         order = Order.objects.create(lab=self.lab, status=Order.Status.READY)
         isapre = Coverage.objects.get(lab=self.lab, kind="isapre")
         fonasa = Coverage.objects.get(lab=self.lab, kind="fonasa")
-        data = {"coverage": isapre.pk, "address": "Plaza de Armas", "latitude": "-33.4378", "longitude": "-70.6505"}
+        data = {"coverage": isapre.pk, "address": "Plaza de Armas", "latitude": "-33.4378", "longitude": "-70.6505",
+                "contact_phone": "912345678"}
         form = OrderDetailsForm(data, instance=order, lab=self.lab)
         self.assertIn("isapre", form.errors)
         form = OrderDetailsForm({**data, "isapre": "Banmédica"}, instance=order, lab=self.lab)

@@ -275,10 +275,11 @@ def nurse_action(request, token, public_id, action):
     day = timezone.localdate(order.slot_start)
     back = reverse("nurse_route", args=[token]) + f"?day={day.isoformat()}#visit-{order.public_id}"
     if action == "en-route":
-        order.en_route_at = now
-        order.save(update_fields=["en_route_at"])
         stop = order.route_stops.filter(plan=planner.current_plan(nurse.lab, day)).first()
         minutes = max(5, round(stop.travel_min / 5) * 5) if stop and stop.travel_min else None
+        order.en_route_at = now
+        order.eta_at = now + timedelta(minutes=minutes) if minutes else None
+        order.save(update_fields=["en_route_at", "eta_at"])
         first_name = order.patient_name.split(" ")[0] if order.patient_name else ""
         text = (f"Hola{' ' + first_name if first_name else ''}, soy {nurse.name.split(' ')[0]}, de "
                 f"{nurse.lab.name}. Voy en camino a tomar tu muestra"

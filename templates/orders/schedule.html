@@ -8,6 +8,7 @@
 <section class="card" id="booking"{% if order.is_booked %} data-booked{% endif %}>
   {% if order.is_booked %}
     <h1>Visita reservada</h1>
+    <div id="visit-progress"{% if progress and progress.state != "done" %} hx-get="{% url 'visit_status' order.public_id %}" hx-trigger="every 30s" hx-swap="innerHTML"{% endif %}>{% include "orders/partials/visit_progress.html" %}</div>
     <div class="booked-row">
       <p class="booked-slot">{{ slot_label|capfirst }}</p>
       <a class="btn btn-small btn-icon" href="{% url 'calendar_event' order.public_id %}" aria-label="Agregar a mi calendario"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 6.5h13M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Calendario</a>

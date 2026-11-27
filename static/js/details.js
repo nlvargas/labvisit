@@ -27,9 +27,12 @@ if (form) {
     const coverage = form.querySelector("input[name=coverage]:checked") && (!needsIsapre || isapreSelect.value);
     const address = form.querySelector("input[name=address]")?.value.trim();
     const outOfRange = form.querySelector("[data-out-of-range]");
-    const ready = !reading && coverage && address && !outOfRange;
+    const phoneInput = form.querySelector("input[name=contact_phone]");
+    const phone = !phoneInput || phoneInput.value.replace(/\D/g, "").length >= 8;
+    const ready = !reading && coverage && address && phone && !outOfRange;
     button.disabled = !ready;
     if (!coverage || !address) hint.textContent = "Completa tu sistema previsional y dirección para continuar.";
+    else if (!phone) hint.textContent = "Déjanos tu teléfono para continuar.";
     else if (outOfRange) hint.textContent = "Elige una dirección dentro de la zona de cobertura.";
     else if (reading) hint.textContent = "Estamos terminando de leer tu orden…";
     hint.hidden = ready;
@@ -50,3 +53,12 @@ if (form) {
     if (i < messages.length - 1) text.textContent = messages[++i];
   }, 2500);
 }
+
+// Chile shows "+56 9" in the selector, so the patient types only the last 8 digits.
+document.querySelectorAll("[data-phone-country]").forEach((select) => {
+  const input = select.parentElement.querySelector("[data-phone-number]");
+  if (!input) return;
+  const update = () => { input.placeholder = select.value === "56" ? "1234 5678" : "Número"; };
+  select.addEventListener("change", () => { update(); input.focus(); });
+  update();
+});

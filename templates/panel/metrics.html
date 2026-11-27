@@ -50,6 +50,24 @@
 </section>
 
 <section class="card">
+  <h2>Reservas por la web, paso a paso</h2>
+  {% if m.funnel.0.count %}
+  <ol class="funnel">
+    {% for step in m.funnel %}
+    <li>
+      <div class="funnel-head"><span>{{ step.label }}</span><strong>{{ step.count }}{% if not forloop.first %} <small class="muted">({% widthratio step.share 1 100 %}%)</small>{% endif %}</strong></div>
+      <div class="funnel-bar"><span style="width: {% widthratio step.share 1 100 %}%"></span></div>
+      {% if step.lost %}<p class="muted small">{{ step.lost }} se fue{{ step.lost|pluralize:"ron" }} en este paso</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% if m.nudged %}<p class="muted small">{{ m.nudged }} recibieron un WhatsApp para terminar su reserva; {{ m.nudged_booked }} reservaron después.</p>{% endif %}
+  {% else %}
+  <p class="muted">Nadie empezó una reserva por la web esta semana.</p>
+  {% endif %}
+</section>
+
+<section class="card">
   <h2>Descuentos en ruta</h2>
   <div class="tiles">
     <div class="tile"><strong>{{ m.discounted }}</strong><span>visitas reservadas en una hora con descuento</span></div>

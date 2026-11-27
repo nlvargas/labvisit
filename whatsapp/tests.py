@@ -569,3 +569,55 @@ class WhatsAppPrefillTests(TestCase):
         self.assertTrue(prefill_details(same))
         web = Order.objects.create(lab=self.lab, patient_rut="12.345.678-5", patient_rut_valid=True)
         self.assertTrue(prefill_details(web))
+
+
+@override_settings(WHATSAPP_NUDGE_TEMPLATE="reserva_pendiente", WHATSAPP_BOOKED_TEMPLATE="reserva_confirmada")
+class WebNotifyTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        cls.lab = Lab.objects.get(slug="biodata")
+        Lab.objects.filter(pk=cls.lab.pk).update(whatsapp_phone_number_id="123")
+        cls.lab.refresh_from_db()
+
+    def setUp(self):
+        self.client_wa = ConsoleClient(output=lambda *_: None)
+
+    def at(self, hour, minute=0):
+        from datetime import datetime
+        from django.utils import timezone
+        return timezone.make_aware(datetime(2026, 10, 22, hour, minute))
+
+    def order(self, created, **fields):
+        order = Order.objects.create(lab=self.lab, **{"contact_phone": "+56911112222", **fields})
+        Order.objects.filter(pk=order.pk).update(created_at=created)
+        return order
+
+    def test_one_nudge_after_an_hour_in_the_day(self):
+        from orders.notify import send_nudges
+        order = self.order(self.at(10))
+        self.assertEqual(send_nudges(self.at(10, 30), client=self.client_wa), 0)
+        self.assertEqual(send_nudges(self.at(11, 5), client=self.client_wa), 1)
+        message = self.client_wa.sent[-1]
+        self.assertEqual((message["to"], message["name"]), ("56911112222", "reserva_pendiente"))
+        self.assertIn(f"/order/{order.public_id}/continuar/", message["parameters"][1])
+        self.assertEqual(send_nudges(self.at(11, 20), client=self.client_wa), 0)
+        late = self.order(self.at(20, 30))
+        self.assertEqual(send_nudges(self.at(22, 0), client=self.client_wa), 0)
+        late.refresh_from_db()
+        self.assertIsNone(late.nudge_sent_at)
+
+    def test_no_nudge_once_booked_or_without_phone(self):
+        from orders.notify import send_nudges
+        self.order(self.at(9), slot_start=self.at(15), booked_at=self.at(9, 10))
+        self.order(self.at(9), contact_phone="")
+        self.order(self.at(9), channel=Order.Channel.WHATSAPP)
+        self.assertEqual(send_nudges(self.at(11), client=self.client_wa), 0)
+
+    def test_booking_confirmation(self):
+        from orders.notify import send_booking_confirmation
+        order = self.order(self.at(9), slot_start=self.at(15), booked_at=self.at(9, 10))
+        self.assertTrue(send_booking_confirmation(order.pk, client=self.client_wa))
+        message = self.client_wa.sent[-1]
+        self.assertEqual(message["name"], "reserva_confirmada")
+        self.assertEqual(len(message["parameters"]), 4)

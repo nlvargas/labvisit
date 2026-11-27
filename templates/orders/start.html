@@ -14,13 +14,16 @@
 
   <form method="post" enctype="multipart/form-data" class="upload" data-start-upload="{% url 'start_upload' %}">
     {% csrf_token %}
+    <label class="btn camera-btn">Tomar foto de la orden<input type="file" accept="image/*" capture="environment" hidden data-camera></label>
     <label class="dropzone" data-dropzone>
-      <input type="file" name="file" accept="image/*,application/pdf" required>
+      <input type="file" name="file" accept="image/*,application/pdf" multiple required>
       <img class="dropzone-preview" data-preview alt="Vista previa de la orden" hidden>
-      <span class="dropzone-title" data-title>Arrastra tu orden aquí, toma una foto o elige un archivo</span>
-      <span class="muted small">JPG, PNG, HEIC o PDF, hasta 10 MB</span>
+      <span class="pages" data-pages hidden></span>
+      <span class="dropzone-title" data-title>Arrastra tu orden aquí o elige un archivo</span>
+      <span class="muted small">Fotos o PDF, hasta 10 MB. Si tiene varias páginas, sube una foto de cada una.</span>
       <span class="filename small" data-filename></span>
     </label>
+    <button type="button" class="link small" data-add-page hidden>+ Agregar otra página</button>
     <p class="error" data-error {% if not form.file.errors %}hidden{% endif %}>{{ form.file.errors.0 }}</p>
     <button type="submit" class="btn primary" data-submit>Leer mi orden</button>
   </form>

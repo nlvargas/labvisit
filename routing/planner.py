@@ -21,6 +21,10 @@ class Offer:
     extra_min: float | None = None
     standalone_min: float | None = None
 
+    @property
+    def end(self):
+        return self.start + timedelta(minutes=SLOT_MIN)
+
 
 def minutes_of(moment):
     local = timezone.localtime(moment)

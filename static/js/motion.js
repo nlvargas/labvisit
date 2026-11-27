@@ -96,5 +96,25 @@
     history.replaceState(null, "", location.pathname + location.search);
   }
 
+  // Order photo opens full screen; a tap or Escape closes it, quicker than it opened.
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("[data-lightbox]");
+    if (!link) return;
+    e.preventDefault();
+    const box = document.createElement("div");
+    box.className = "lightbox";
+    box.innerHTML = `<img src="${link.querySelector("img")?.src || link.href}" alt="Tu orden médica">`;
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      box.classList.add("is-closing");
+      setTimeout(() => box.remove(), 120);
+      link.focus();
+    };
+    const onKey = (ev) => { if (ev.key === "Escape") close(); };
+    box.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(box);
+  });
+
   window.labMotion = { ease, replay };
 })();

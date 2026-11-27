@@ -1,5 +1,6 @@
 <div id="lines">
-{% load money %}{% if lines %}<p class="lines-hint small muted">Puedes desmarcar los exámenes que no vas a hacerte ahora. <span class="count">{{ selected_count }} de {{ exam_count }} seleccionado{{ selected_count|pluralize }}</span></p>{% endif %}
+{% load money %}{% if to_review %}<p class="review-note">{% if to_review == 1 %}<strong>Revisa el primer examen:</strong> no estamos seguros de haberlo leído bien.{% else %}<strong>Revisa los primeros {{ to_review }}:</strong> no estamos seguros de haberlos leído bien.{% endif %}</p>{% endif %}
+{% if lines %}<p class="lines-hint small muted">Puedes desmarcar los exámenes que no vas a hacerte ahora. <span class="count">{{ selected_count }} de {{ exam_count }} seleccionado{{ selected_count|pluralize }}</span></p>{% endif %}
 <ul class="lines">
   {% for line in lines %}
     {% if line.exam %}

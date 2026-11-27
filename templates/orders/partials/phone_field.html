@@ -1,0 +1,6 @@
+<div class="field">
+  <label class="small strong" for="{{ form.contact_phone.id_for_label }}">{{ form.contact_phone.label }}</label>
+  <div class="phone-field">{{ form.phone_country }}{{ form.contact_phone }}</div>
+  {% if hint %}<span class="muted small">{{ hint }}</span>{% endif %}
+  {% if form.contact_phone.errors %}<span class="error small">{{ form.contact_phone.errors.0 }}</span>{% endif %}
+</div>

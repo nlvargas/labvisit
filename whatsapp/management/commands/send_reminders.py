@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 
+from orders import notify
 from whatsapp import visit_reminders
 from whatsapp.reminders import due, send_reminders
 
@@ -12,6 +13,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, dry_run=False, **options):
         if dry_run:
-            self.stdout.write(f"{len(list(due()))} inactivity, {len(list(visit_reminders.due()))} visit reminders due")
+            self.stdout.write(f"{len(list(due()))} inactivity, {len(list(visit_reminders.due()))} visit reminders, "
+                              f"{len(list(notify.nudges_due()))} nudges due")
             return
-        self.stdout.write(f"{send_reminders()} inactivity, {visit_reminders.send_visit_reminders()} visit reminders sent")
+        self.stdout.write(f"{send_reminders()} inactivity, {visit_reminders.send_visit_reminders()} visit reminders, "
+                          f"{notify.send_nudges()} nudges sent")

@@ -15,6 +15,7 @@
   {% endwith %}
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/motion.js' %}" defer></script>
+  <script type="speculationrules">{"prefetch": [{"source": "document", "where": {"and": [{"href_matches": "/order/*/*"}, {"not": {"href_matches": "/order/*/calendar.ics"}}, {"not": {"href_matches": "/order/*/orden/"}}]}, "eagerness": "moderate"}]}</script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {% block header %}{% with lab=request.lab %}{% if lab %}

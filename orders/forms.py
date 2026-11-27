@@ -49,6 +49,11 @@ class OrderDetailsForm(forms.ModelForm):
 
     def __init__(self, *args, lab, require_all=True, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields.update(phone_fields())
+        self.fields["contact_phone"].label = "Tu teléfono"
+        self.fields["contact_phone"].required = require_all
+        if self.instance and self.instance.contact_phone and not self.is_bound:
+            self.initial["phone_country"], self.initial["contact_phone"] = split_phone(self.instance.contact_phone)
         self.lab = lab
         self.fields["coverage"].queryset = Coverage.objects.filter(lab=lab, active=True)
         self.fields["coverage"].empty_label = None
@@ -59,6 +64,15 @@ class OrderDetailsForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        raw = data.get("contact_phone")
+        if raw:
+            phone = normalize_phone(data.get("phone_country"), raw)
+            if phone:
+                data["contact_phone"] = phone
+            elif self.require_all:
+                self.add_error("contact_phone", "Revisa el teléfono.")
+            else:
+                data["contact_phone"] = ""
         coverage = data.get("coverage")
         if coverage is None or coverage.kind != "isapre":
             data["isapre"] = ""
@@ -78,6 +92,8 @@ class OrderDetailsForm(forms.ModelForm):
 
     def save(self, commit=True):
         order = super().save(commit=False)
+        if self.cleaned_data.get("contact_phone"):
+            order.contact_phone = self.cleaned_data["contact_phone"]
         order.distance_km = self.distance_km
         order.visit_fee_clp = self.visit_fee_clp
         if commit:
@@ -107,38 +123,54 @@ def split_phone(phone):
     return "56", "+" + digits
 
 
+def normalize_phone(code, raw):
+    """The number in international form ('+56912345678'), or '' when it doesn't look like a phone."""
+    code = code or "56"
+    digits = "".join(ch for ch in raw or "" if ch.isdigit())
+    if (raw or "").strip().startswith("+"):
+        phone = "+" + digits
+    elif code == "56":
+        digits = digits.lstrip("0")
+        if len(digits) == 11 and digits.startswith("56"):
+            digits = digits[2:]
+        if len(digits) == 8:
+            digits = "9" + digits  # the field already shows +56 9
+        phone = "+56" + digits if len(digits) == 9 else ""
+    else:
+        digits = digits.lstrip("0")
+        phone = "+" + code + digits if len(digits) >= 6 else ""
+    return phone if len(phone.lstrip("+")) >= 8 else ""
+
+
+def phone_fields():
+    return {
+        "phone_country": forms.ChoiceField(
+            choices=PHONE_COUNTRIES, initial="56", required=False,
+            widget=forms.Select(attrs={"aria-label": "Código de país", "data-phone-country": ""})),
+        "contact_phone": forms.CharField(
+            label="Tu teléfono", max_length=30,
+            error_messages={"required": "Déjanos un teléfono para confirmar la visita."},
+            widget=forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "tel-national",
+                                          "placeholder": "1234 5678", "data-phone-number": ""})),
+    }
+
+
 class BookingForm(forms.Form):
+    """Step 4. The phone is asked in step 2; only orders that arrive here without one ask for it again."""
     slot = forms.CharField(error_messages={"required": "Elige una hora."})
-    phone_country = forms.ChoiceField(choices=PHONE_COUNTRIES, initial="56", required=False,
-                                      widget=forms.Select(attrs={"aria-label": "Código de país", "data-phone-country": ""}))
-    contact_phone = forms.CharField(
-        label="Tu teléfono", max_length=30,
-        error_messages={"required": "Déjanos un teléfono para confirmar la visita."},
-        widget=forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "tel-national",
-                                      "placeholder": "1234 5678", "data-phone-number": ""}),
-    )
+
+    def __init__(self, *args, ask_phone=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.ask_phone = ask_phone
+        if ask_phone:
+            self.fields.update(phone_fields())
 
     def clean(self):
         cleaned = super().clean()
-        raw = cleaned.get("contact_phone")
-        if raw is None:
-            return cleaned
-        code = cleaned.get("phone_country") or "56"
-        digits = "".join(ch for ch in raw if ch.isdigit())
-        if raw.strip().startswith("+"):
-            phone = "+" + digits
-        elif code == "56":
-            digits = digits.lstrip("0")
-            if len(digits) == 11 and digits.startswith("56"):
-                digits = digits[2:]
-            if len(digits) == 8:
-                digits = "9" + digits  # the field already shows +56 9
-            phone = "+56" + digits if len(digits) == 9 else ""
-        else:
-            digits = digits.lstrip("0")
-            phone = "+" + code + digits if len(digits) >= 6 else ""
-        if len(phone.lstrip("+")) < 8:
-            self.add_error("contact_phone", "Revisa el teléfono.")
-        else:
-            cleaned["contact_phone"] = phone
+        if self.ask_phone and cleaned.get("contact_phone") is not None:
+            phone = normalize_phone(cleaned.get("phone_country"), cleaned["contact_phone"])
+            if phone:
+                cleaned["contact_phone"] = phone
+            else:
+                self.add_error("contact_phone", "Revisa el teléfono.")
         return cleaned

@@ -14,7 +14,8 @@ from routing import planner
 
 from . import jobs, services, slots
 from .calendar import visit_ics
-from .forms import BookingForm, OrderDetailsForm, OrderUploadForm, split_phone
+from .forms import BookingForm, OrderDetailsForm, OrderUploadForm
+from .notify import send_booking_confirmation
 from .matching import CatalogIndex, normalize
 from .models import Order
 from .search import suggest_exams
@@ -45,6 +46,12 @@ def _lines_context(order):
             not line.selected and line.exam_id is not None
             and line.confidence < settings.MATCH_PRESELECT_THRESHOLD
         )
+    # Lines the reader wasn't sure about go first. Sorted by the reading, not by what the patient ticked, so the
+    # list doesn't reshuffle while they review it.
+    for line in lines:
+        line.doubtful = (line.exam_id is None and bool(line.raw_text)) or (
+            line.exam_id is not None and line.raw_text and line.confidence < settings.MATCH_PRESELECT_THRESHOLD)
+    lines.sort(key=lambda line: not line.doubtful)
     with_exam = [line for line in lines if line.exam_id]
     selected = [line.exam for line in with_exam if line.selected]
     if order.coverage:
@@ -56,6 +63,7 @@ def _lines_context(order):
     return {
         "order": order,
         "lines": lines,
+        "to_review": sum(1 for line in lines if line.needs_confirmation or (line.exam_id is None and line.raw_text)),
         "exam_count": len(with_exam),
         "selected_count": len(selected),
         "quote": services.build_quote(selected, order.coverage, order.visit_fee_clp,
@@ -253,14 +261,13 @@ def add_exam(request, public_id, exam_id):
 
 
 def _booking_form(order):
-    country, national = split_phone(order.contact_phone)
-    return BookingForm(initial={"phone_country": country, "contact_phone": national})
+    return BookingForm(ask_phone=not order.contact_phone)
 
 
-def _quote_context(order, exams, booking_form=None):
+def _quote_context(order, exams, booking_form=None, log_offers=True):
     prep = services.merge_prep(exams)
     days = slots.available_slots(order.lab, exclude_order=order, order=order)
-    if not order.is_booked:
+    if not order.is_booked and log_offers:
         planner.log_offers(order, [offer for day in days for offer in day.offers], Order.Channel.WEB)
     return {
         "fasting_from": slots.fasting_start(order.slot_start, prep.fasting_hours) if order.slot_start else "",
@@ -272,6 +279,7 @@ def _quote_context(order, exams, booking_form=None):
         "has_deals": any(day.best_discount for day in days),
         "slot_label": slots.slot_label(order.slot_start) if order.slot_start else "",
         "booking_form": booking_form or _booking_form(order),
+        "progress": visit_progress(order),
     }
 
 
@@ -298,7 +306,10 @@ def schedule(request, public_id):
     exams = _quote_ready(request, order)
     if exams is None:
         return _not_ready_redirect(order)
-    context = _quote_context(order, exams)
+    prefetch = "prefetch" in request.headers.get("Sec-Purpose", "") + request.headers.get("Purpose", "")
+    if not prefetch and order.schedule_seen_at is None:
+        Order.objects.filter(pk=order.pk, schedule_seen_at__isnull=True).update(schedule_seen_at=timezone.now())
+    context = _quote_context(order, exams, log_offers=not prefetch)
     logger.info("Order %s: quote with %s for %d exams, total $%s", order.public_id, order.coverage, len(exams),
                 context["quote"].total_clp)
     return render(request, "orders/schedule.html", context)
@@ -310,16 +321,63 @@ def book(request, public_id):
     exams = _quote_ready(request, order)
     if exams is None:
         return _not_ready_redirect(order)
-    form = BookingForm(request.POST)
+    form = BookingForm(request.POST, ask_phone=not order.contact_phone)
     if form.is_valid():
         start = slots.parse_slot(form.cleaned_data["slot"])
-        order.contact_phone = form.cleaned_data["contact_phone"]
-        order.save(update_fields=["contact_phone"])
+        if form.ask_phone:
+            order.contact_phone = form.cleaned_data["contact_phone"]
+            order.save(update_fields=["contact_phone"])
         if start and slots.book(order, start):
             logger.info("Order %s: booked %s", order.public_id, start.isoformat())
+            if order.channel == Order.Channel.WEB:
+                jobs.enqueue(send_booking_confirmation, order.pk)
             return redirect(reverse("schedule", args=[order.public_id]) + "#booking")
         form.add_error("slot", "Esa hora ya no está disponible. Elige otra.")
     return render(request, "orders/schedule.html", _quote_context(order, exams, form), status=422)
+
+
+@require_GET
+def resume(request, public_id):
+    """Link in the WhatsApp nudge: back to the furthest step the order can be on."""
+    order = _order(request, public_id)
+    if order.is_booked or (order.has_details and order.lines.filter(selected=True).exists()):
+        return redirect("schedule", public_id=order.public_id)
+    if order.has_details:
+        return redirect("exams", public_id=order.public_id)
+    return redirect("order", public_id=order.public_id)
+
+
+@require_GET
+def order_file(request, public_id):
+    """The order's photo or PDF, for the patient to compare with the exams list (signed, short-lived URL)."""
+    order = _order(request, public_id)
+    if not order.file:
+        raise Http404
+    return redirect(order.file.url)
+
+
+def visit_progress(order, now=None):
+    """What the patient sees about the visit itself on its day: scheduled, on the way, arrived or done."""
+    if not order.is_booked or order.visit_status == Order.Visit.CANCELLED:
+        return None
+    now = now or timezone.now()
+    if order.completed_at:
+        return {"state": "done"}
+    if order.arrived_at:
+        return {"state": "arrived"}
+    if order.en_route_at:
+        eta = timezone.localtime(order.eta_at) if order.eta_at and order.eta_at > now else None
+        return {"state": "en_route", "eta": eta}
+    if timezone.localdate(order.slot_start) == timezone.localdate(now):
+        return {"state": "today"}
+    return None
+
+
+@require_GET
+def visit_status(request, public_id):
+    order = _order(request, public_id)
+    return render(request, "orders/partials/visit_progress.html",
+                  {"order": order, "progress": visit_progress(order), "slot_label": slots.slot_label(order.slot_start) if order.slot_start else ""})
 
 
 @require_GET

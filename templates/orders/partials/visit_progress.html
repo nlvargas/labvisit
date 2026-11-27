@@ -1,0 +1,8 @@
+{% if progress %}
+<div class="progress-card progress-{{ progress.state }}" role="status">
+  {% if progress.state == "done" %}<strong>Muestra tomada.</strong> Gracias por atenderte con {{ order.lab.name }}.
+  {% elif progress.state == "arrived" %}<strong>El profesional llegó.</strong>
+  {% elif progress.state == "en_route" %}<span class="pulse-dot" aria-hidden="true"></span><strong>El profesional va en camino.</strong>{% if progress.eta %} Llega cerca de las {{ progress.eta|time:"H:i" }}.{% endif %}
+  {% else %}<strong>Tu visita es hoy.</strong> Aquí verás cuando el profesional vaya en camino.{% endif %}
+</div>
+{% endif %}

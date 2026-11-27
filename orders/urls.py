@@ -19,4 +19,7 @@ urlpatterns = [
     path("order/<uuid:public_id>/schedule/", views.schedule, name="schedule"),
     path("order/<uuid:public_id>/book/", views.book, name="book"),
     path("order/<uuid:public_id>/calendar.ics", views.calendar_event, name="calendar_event"),
+    path("order/<uuid:public_id>/continuar/", views.resume, name="resume"),
+    path("order/<uuid:public_id>/orden/", views.order_file, name="order_file"),
+    path("order/<uuid:public_id>/visita/", views.visit_status, name="visit_status"),
 ]

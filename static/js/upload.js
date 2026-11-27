@@ -22,6 +22,27 @@ async function shrink(file) {
 }
 
 const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_PAGES = 5;
+const PAGE_WIDTH = 1600;
+
+// Several photos of a multi-page order travel as one tall image, pages one under the other.
+async function stitch(images) {
+  const bitmaps = await Promise.all(images.map((f) => createImageBitmap(f, { imageOrientation: "from-image" })));
+  const width = Math.min(PAGE_WIDTH, Math.max(...bitmaps.map((b) => b.width)));
+  const heights = bitmaps.map((b) => Math.round((b.height * width) / b.width));
+  const gap = 24;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = heights.reduce((a, h) => a + h, 0) + gap * (bitmaps.length - 1);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let y = 0;
+  bitmaps.forEach((b, i) => { ctx.drawImage(b, 0, y, width, heights[i]); y += heights[i] + gap; });
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  if (!blob) throw new Error("No pudimos juntar las fotos. Prueba subiendo una sola.");
+  return new File([blob], "orden-paginas.jpg", { type: "image/jpeg" });
+}
 const TYPES = /^(image\/(jpeg|png|heic|heif|webp)|application\/pdf)$/;
 
 document.querySelectorAll("[data-dropzone]").forEach((zone) => {
@@ -36,14 +57,31 @@ document.querySelectorAll("[data-dropzone]").forEach((zone) => {
   let prepared = null;
   let waiting = false;
 
-  function showPreview(file) {
+  const camera = document.querySelector("[data-camera]");
+  const pagesBox = zone.querySelector("[data-pages]");
+  const addPage = form.querySelector("[data-add-page]");
+  let files = [];
+  input.required = false; // JS checks it, so the camera button can fill the order too
+
+  function showPreview() {
     if (preview.src) URL.revokeObjectURL(preview.src);
     preview.hidden = true;
     preview.removeAttribute("src");
-    if (!file || !file.type.startsWith("image/")) return;
-    preview.onload = () => { preview.hidden = false; };
-    preview.onerror = () => { preview.hidden = true; };
-    preview.src = URL.createObjectURL(file);
+    pagesBox.querySelectorAll("img").forEach((img) => URL.revokeObjectURL(img.src));
+    pagesBox.innerHTML = "";
+    pagesBox.hidden = files.length < 2;
+    if (files.length === 1 && files[0].type.startsWith("image/")) {
+      preview.onload = () => { preview.hidden = false; };
+      preview.onerror = () => { preview.hidden = true; };
+      preview.src = URL.createObjectURL(files[0]);
+    } else if (files.length > 1) {
+      files.forEach((file, i) => {
+        const img = document.createElement("img");
+        img.alt = `Página ${i + 1}`;
+        img.src = URL.createObjectURL(file);
+        pagesBox.appendChild(img);
+      });
+    }
   }
 
   function showError(message) {
@@ -51,25 +89,39 @@ document.querySelectorAll("[data-dropzone]").forEach((zone) => {
     error.hidden = !message;
   }
 
+  function render() {
+    const images = files.length && files.every((f) => f.type.startsWith("image/"));
+    zone.classList.toggle("has-file", files.length > 0);
+    filename.textContent = files.length > 1 ? `${files.length} páginas` : files[0]?.name || "";
+    if (addPage) addPage.hidden = !(images && files.length < MAX_PAGES);
+    showPreview();
+    prepared = files.length ? (files.length > 1 ? stitch(files) : shrink(files[0])) : null;
+    prepared?.catch(() => {}); // a failure is reported when the patient submits
+  }
+
   function reset(message) {
-    prepared = null;
-    zone.classList.remove("has-file");
-    filename.textContent = "";
-    showPreview(null);
+    files = [];
+    render();
     button.textContent = buttonLabel;
     button.disabled = false;
     waiting = false;
     showError(message);
   }
 
-  function start(file) {
-    if (!file) return;
+  function add(list) {
+    const chosen = [...list].filter(Boolean);
+    if (!chosen.length) return;
     showError("");
-    if (file.type && !TYPES.test(file.type)) return reset("Sube una foto (JPG, PNG, HEIC) o un PDF.");
-    filename.textContent = file.name;
-    showPreview(file);
-    zone.classList.add("has-file");
-    prepared = shrink(file);
+    if (chosen.some((f) => f.type && !TYPES.test(f.type))) return showError("Sube una foto (JPG, PNG, HEIC) o un PDF.");
+    const pdfs = chosen.filter((f) => f.type === "application/pdf");
+    if (pdfs.length) {
+      if (chosen.length > 1) return showError("Sube un solo PDF, o una foto de cada página.");
+      files = pdfs;
+    } else {
+      if (files.some((f) => f.type === "application/pdf")) files = [];
+      files = files.concat(chosen).slice(0, MAX_PAGES);
+    }
+    render();
   }
 
   async function post(url, body) {
@@ -102,8 +154,8 @@ document.querySelectorAll("[data-dropzone]").forEach((zone) => {
   }
 
   form.addEventListener("submit", async (event) => {
-    if (!prepared) return;
     event.preventDefault();
+    if (!prepared) return showError("Elige la foto o el PDF de tu orden.");
     if (waiting) return;
     waiting = true;
     button.disabled = true;
@@ -127,7 +179,9 @@ document.querySelectorAll("[data-dropzone]").forEach((zone) => {
     }
   });
 
-  input.addEventListener("change", () => start(input.files[0]));
+  input.addEventListener("change", () => { add(input.files); input.value = ""; });
+  camera?.addEventListener("change", () => { add(camera.files); camera.value = ""; });
+  addPage?.addEventListener("click", () => input.click());
   ["dragenter", "dragover"].forEach((type) =>
     zone.addEventListener(type, (event) => {
       event.preventDefault();
@@ -139,12 +193,7 @@ document.querySelectorAll("[data-dropzone]").forEach((zone) => {
   );
   zone.addEventListener("drop", (event) => {
     event.preventDefault();
-    const file = event.dataTransfer.files[0];
-    if (!file) return;
-    const transfer = new DataTransfer();
-    transfer.items.add(file);
-    input.files = transfer.files;
-    start(file);
+    add(event.dataTransfer.files);
   });
   window.addEventListener("pageshow", () => {
     waiting = false;

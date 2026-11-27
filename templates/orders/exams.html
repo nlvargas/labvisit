@@ -7,7 +7,11 @@
 <div class="checkout">
 <div class="checkout-main">
 <section class="card">
-  <h1>Revisa tus exámenes</h1>
+  <div class="exams-head">
+    <h1>Revisa tus exámenes</h1>
+    {% if order.file %}{% if "image" in order.content_type %}<a class="order-thumb" href="{% url 'order_file' order.public_id %}" target="_blank" rel="noopener" data-lightbox aria-label="Ver la foto de tu orden"><img src="{% url 'order_file' order.public_id %}" alt="Tu orden médica"><span>Ver orden</span></a>
+    {% else %}<a class="order-pdf small" href="{% url 'order_file' order.public_id %}" target="_blank" rel="noopener">Ver tu orden (PDF)</a>{% endif %}{% endif %}
+  </div>
   {% if order.is_reading %}
     <p class="notice">Aún estamos leyendo tu orden. <a href="">Actualizar</a></p>
   {% elif order.status == "failed" %}

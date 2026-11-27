@@ -73,6 +73,9 @@ class Lab(models.Model):
         help_text="The lab's published prices are before the Fonasa bono. A Fonasa patient pays the lab's Fonasa "
                   "price (or its private price when it has none) minus what Fonasa covers for the exam's code. "
                   "Takes precedence over the Fonasa level.")
+    booking_policy = models.CharField(
+        max_length=200, blank=True,
+        help_text="Shown under the booking button, e.g. 'Puedes cambiar la hora o cancelar sin costo hasta el día anterior.'")
     show_online_payment = models.BooleanField(
         default=False, help_text="Shows a 'Pagar en línea' button after booking. It doesn't charge anything yet.")
 
