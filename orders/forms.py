@@ -85,16 +85,60 @@ class OrderDetailsForm(forms.ModelForm):
         return order
 
 
+# Country calling codes offered next to the phone field; Chile first and preselected.
+PHONE_COUNTRIES = [
+    ("56", "🇨🇱 +56 9"), ("54", "🇦🇷 +54"), ("591", "🇧🇴 +591"), ("55", "🇧🇷 +55"), ("57", "🇨🇴 +57"),
+    ("593", "🇪🇨 +593"), ("34", "🇪🇸 +34"), ("1", "🇺🇸 +1"), ("52", "🇲🇽 +52"), ("595", "🇵🇾 +595"),
+    ("51", "🇵🇪 +51"), ("598", "🇺🇾 +598"), ("58", "🇻🇪 +58"),
+]
+
+
+def split_phone(phone):
+    """'+56912345678' -> ('56', '12345678'): what the two booking fields show for a saved number."""
+    digits = "".join(ch for ch in phone or "" if ch.isdigit())
+    if not phone or not phone.startswith("+"):
+        return "56", digits
+    for code, _ in sorted(PHONE_COUNTRIES, key=lambda c: -len(c[0])):
+        if digits.startswith(code):
+            national = digits[len(code):]
+            if code == "56" and len(national) == 9 and national.startswith("9"):
+                national = national[1:]
+            return code, national
+    return "56", "+" + digits
+
+
 class BookingForm(forms.Form):
     slot = forms.CharField(error_messages={"required": "Elige una hora."})
+    phone_country = forms.ChoiceField(choices=PHONE_COUNTRIES, initial="56", required=False,
+                                      widget=forms.Select(attrs={"aria-label": "Código de país", "data-phone-country": ""}))
     contact_phone = forms.CharField(
         label="Tu teléfono", max_length=30,
         error_messages={"required": "Déjanos un teléfono para confirmar la visita."},
-        widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "placeholder": "+56 9 1234 5678"}),
+        widget=forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "tel-national",
+                                      "placeholder": "1234 5678", "data-phone-number": ""}),
     )
 
-    def clean_contact_phone(self):
-        phone = "".join(ch for ch in self.cleaned_data["contact_phone"] if ch.isdigit() or ch == "+")
+    def clean(self):
+        cleaned = super().clean()
+        raw = cleaned.get("contact_phone")
+        if raw is None:
+            return cleaned
+        code = cleaned.get("phone_country") or "56"
+        digits = "".join(ch for ch in raw if ch.isdigit())
+        if raw.strip().startswith("+"):
+            phone = "+" + digits
+        elif code == "56":
+            digits = digits.lstrip("0")
+            if len(digits) == 11 and digits.startswith("56"):
+                digits = digits[2:]
+            if len(digits) == 8:
+                digits = "9" + digits  # the field already shows +56 9
+            phone = "+56" + digits if len(digits) == 9 else ""
+        else:
+            digits = digits.lstrip("0")
+            phone = "+" + code + digits if len(digits) >= 6 else ""
         if len(phone.lstrip("+")) < 8:
-            raise forms.ValidationError("Revisa el teléfono.")
-        return phone
+            self.add_error("contact_phone", "Revisa el teléfono.")
+        else:
+            cleaned["contact_phone"] = phone
+        return cleaned

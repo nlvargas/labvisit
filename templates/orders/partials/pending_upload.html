@@ -1,0 +1,3 @@
+{% load static %}{% if order.awaiting_file %}<div hidden data-pending-upload data-order="{{ order.public_id }}" data-url="{% url 'upload_file' order.public_id %}"></div>
+<script src="{% static 'js/upload-store.js' %}" defer></script>
+<script src="{% static 'js/pending-upload.js' %}" defer></script>{% endif %}

@@ -1,10 +1,12 @@
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from catalog.models import Exam
@@ -12,7 +14,7 @@ from routing import planner
 
 from . import jobs, services, slots
 from .calendar import visit_ics
-from .forms import BookingForm, OrderDetailsForm, OrderUploadForm
+from .forms import BookingForm, OrderDetailsForm, OrderUploadForm, split_phone
 from .matching import CatalogIndex, normalize
 from .models import Order
 from .search import suggest_exams
@@ -45,6 +47,12 @@ def _lines_context(order):
         )
     with_exam = [line for line in lines if line.exam_id]
     selected = [line.exam for line in with_exam if line.selected]
+    if order.coverage:
+        # Every exam shows its price next to its name, also the ones left out, so toggling shows what it costs.
+        prices = {l.exam.id: l.amount_clp for l in services.build_quote([line.exam for line in with_exam],
+                                                                        order.coverage).lines}
+        for line in with_exam:
+            line.price_clp = prices.get(line.exam_id)
     return {
         "order": order,
         "lines": lines,
@@ -76,6 +84,48 @@ def start(request):
 
 
 @require_POST
+def start_upload(request):
+    """Creates the order before its file, so the patient moves on to step 2 while the browser uploads it."""
+    order = Order.objects.create(lab=_lab(request))
+    logger.info("Order %s: created, file on its way", order.public_id)
+    return JsonResponse({"id": str(order.public_id), "url": reverse("order", args=[order.public_id]),
+                         "upload": reverse("upload_file", args=[order.public_id])})
+
+
+@require_POST
+def upload_file(request, public_id):
+    order = _order(request, public_id)
+    if order.file:
+        return JsonResponse({"ok": True})
+    if not order.awaiting_file:
+        return JsonResponse({"error": "La orden ya no espera un archivo."}, status=409)
+    form = OrderUploadForm(request.POST, request.FILES)
+    if not form.is_valid():
+        logger.info("Order %s: late upload rejected: %s", order.public_id, form.errors.as_text().replace("\n", " "))
+        order.status, order.error = Order.Status.FAILED, "upload_rejected"
+        order.save(update_fields=["status", "error"])
+        return JsonResponse({"error": form.errors["file"][0]}, status=400)
+    upload = form.cleaned_data["file"]
+    order.file, order.content_type = upload, upload.content_type
+    order.save(update_fields=["file", "content_type"])
+    logger.info("Order %s: file arrived %r (%s, %d KB)", order.public_id, upload.name, upload.content_type,
+                upload.size // 1024)
+    jobs.enqueue(services.process_order, order.pk)
+    return JsonResponse({"ok": True})
+
+
+UPLOAD_GRACE = timedelta(minutes=3)
+
+
+def _expire_upload(order):
+    """An order whose file never arrived (tab closed mid-upload) falls back to picking exams by hand."""
+    if order.awaiting_file and order.created_at < timezone.now() - UPLOAD_GRACE:
+        order.status, order.error = Order.Status.FAILED, "upload_lost"
+        order.save(update_fields=["status", "error"])
+        logger.info("Order %s: file never arrived", order.public_id)
+
+
+@require_POST
 def start_manual(request):
     order = Order.objects.create(lab=_lab(request), status=Order.Status.READY)
     logger.info("Order %s: started without a file", order.public_id)
@@ -85,6 +135,7 @@ def start_manual(request):
 def order_detail(request, public_id):
     """Step 2: coverage and address, filled in while the order is being read."""
     order = _order(request, public_id)
+    _expire_upload(order)
     context = {"order": order, "details_form": OrderDetailsForm(instance=order, lab=order.lab)}
     if order.is_manual:
         context.update(_lines_context(order))
@@ -126,6 +177,7 @@ def order_details(request, public_id):
 def exams(request, public_id):
     """Step 3: the exams read from the order and the final price."""
     order = _order(request, public_id)
+    _expire_upload(order)
     if not order.has_details:
         messages.info(request, "Cuéntanos cómo vas a pagar y dónde te tomamos la muestra.")
         return redirect("order", public_id=order.public_id)
@@ -147,10 +199,11 @@ def retry_order(request, public_id):
 @require_GET
 def order_status(request, public_id):
     order = _order(request, public_id)
+    _expire_upload(order)
     if order.is_reading:
         return HttpResponse(status=204)
     response = render(request, "orders/partials/reading_status.html", {"order": order})
-    if order.details_prefilled:
+    if order.details_prefilled or order.is_manual:
         response["HX-Refresh"] = "true"
     return response
 
@@ -199,6 +252,11 @@ def add_exam(request, public_id, exam_id):
     return render(request, "orders/partials/lines.html", context)
 
 
+def _booking_form(order):
+    country, national = split_phone(order.contact_phone)
+    return BookingForm(initial={"phone_country": country, "contact_phone": national})
+
+
 def _quote_context(order, exams, booking_form=None):
     prep = services.merge_prep(exams)
     days = slots.available_slots(order.lab, exclude_order=order, order=order)
@@ -213,7 +271,7 @@ def _quote_context(order, exams, booking_form=None):
         "days": days,
         "has_deals": any(day.best_discount for day in days),
         "slot_label": slots.slot_label(order.slot_start) if order.slot_start else "",
-        "booking_form": booking_form or BookingForm(initial={"contact_phone": order.contact_phone}),
+        "booking_form": booking_form or _booking_form(order),
     }
 
 

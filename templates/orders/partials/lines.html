@@ -1,13 +1,14 @@
 <div id="lines">
-{% if lines %}<p class="lines-hint small muted">Puedes desmarcar los exámenes que no vas a hacerte ahora. <span class="count">{{ selected_count }} de {{ exam_count }} seleccionado{{ selected_count|pluralize }}</span></p>{% endif %}
+{% load money %}{% if lines %}<p class="lines-hint small muted">Puedes desmarcar los exámenes que no vas a hacerte ahora. <span class="count">{{ selected_count }} de {{ exam_count }} seleccionado{{ selected_count|pluralize }}</span></p>{% endif %}
 <ul class="lines">
   {% for line in lines %}
     {% if line.exam %}
-      <li id="line-{{ line.pk }}" class="line {% if line.selected %}is-on{% elif line.needs_confirmation %}is-ask{% else %}is-off{% endif %}">
+      <li id="line-{{ line.pk }}" class="line {% if line.selected %}is-on{% elif line.needs_confirmation %}is-ask{% else %}is-off{% endif %}"{% if order.coverage %} data-price="{{ line.price_clp|default_if_none:'' }}"{% endif %}>
         <button class="check" aria-pressed="{{ line.selected|yesno:'true,false' }}"
                 hx-post="{% url 'toggle_line' order.public_id line.pk %}" hx-target="#lines" hx-swap="outerHTML">
           <span class="box" aria-hidden="true"></span>
           <span class="name">{{ line.exam.name }}</span>
+          {% if order.coverage %}<span class="line-price">{% if line.price_clp is not None %}{{ line.price_clp|clp }}{% else %}A confirmar{% endif %}</span>{% endif %}
           <span class="action">{% if line.selected %}Quitar{% elif line.needs_confirmation %}Sí, es este{% else %}Incluir{% endif %}</span>
         </button>
         {% if line.needs_confirmation %}<span class="source">«{{ line.raw_text }}» ¿es este examen? Márcalo si corresponde.</span>

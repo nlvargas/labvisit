@@ -12,7 +12,7 @@
   <h2>Sube tu orden médica</h2>
   <p class="muted">Una foto o PDF de la orden. Leemos los exámenes y te mostramos el precio.</p>
 
-  <form method="post" enctype="multipart/form-data" class="upload">
+  <form method="post" enctype="multipart/form-data" class="upload" data-start-upload="{% url 'start_upload' %}">
     {% csrf_token %}
     <label class="dropzone" data-dropzone>
       <input type="file" name="file" accept="image/*,application/pdf" required>
@@ -30,5 +30,6 @@
   {% csrf_token %}
   <button type="submit" class="link">No tengo la orden a mano, quiero elegir los exámenes</button>
 </form>
+<script src="{% static 'js/upload-store.js' %}" defer></script>
 <script src="{% static 'js/upload.js' %}" defer></script>
 {% endblock %}

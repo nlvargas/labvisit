@@ -113,6 +113,9 @@ class FlowTests(TestCase):
         order.save()
         response = self.client.get(reverse("exams", args=[order.public_id]))
         self.assertContains(response, "leído como «HMG»")
+        self.assertContains(response, 'class="line-price"')
+        self.assertNotContains(response, "<tbody>")
+        self.assertContains(response, "data-exams-total")
         self.assertEqual(order.patient_rut, "11.111.111-1")
         self.assertTrue(order.patient_rut_valid)
         self.assertContains(response, "Dra. María González")
@@ -127,6 +130,51 @@ class FlowTests(TestCase):
         response = self.client.post(reverse("start"), {"file": bad}, HTTP_ACCEPT="application/json")
         self.assertEqual(response.status_code, 400)
         self.assertIn("error", response.json())
+
+    def test_order_created_before_its_file(self):
+        data = self.client.post(reverse("start_upload")).json()
+        order = Order.objects.get()
+        self.assertEqual(data["id"], str(order.public_id))
+        self.assertTrue(order.awaiting_file)
+        page = self.client.get(data["url"])
+        self.assertContains(page, "Subiendo tu orden")
+        self.assertContains(page, "data-pending-upload")
+        file = SimpleUploadedFile("orden.jpg", b"fake-image", content_type="image/jpeg")
+        self.assertEqual(self.client.post(data["upload"], {"file": file}).json(), {"ok": True})
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.READY)
+        self.assertTrue(order.lines.exists())
+        again = SimpleUploadedFile("orden.jpg", b"fake-image", content_type="image/jpeg")
+        self.assertEqual(self.client.post(data["upload"], {"file": again}).status_code, 200)
+
+    def test_late_file_rejected_or_lost_falls_back_to_manual(self):
+        data = self.client.post(reverse("start_upload")).json()
+        bad = SimpleUploadedFile("orden.txt", b"hola", content_type="text/plain")
+        self.assertEqual(self.client.post(data["upload"], {"file": bad}).status_code, 400)
+        self.assertContains(self.client.get(data["url"]), "No recibimos el archivo de tu orden")
+        lost = Order.objects.create(lab=self.lab)
+        Order.objects.filter(pk=lost.pk).update(created_at=timezone.now() - timedelta(minutes=10))
+        response = self.client.get(reverse("order_status", args=[lost.public_id]))
+        self.assertEqual(response["HX-Refresh"], "true")
+        lost.refresh_from_db()
+        self.assertTrue(lost.is_manual)
+
+    def test_phone_prefix(self):
+        from .forms import BookingForm, split_phone
+
+        def clean(country, number):
+            form = BookingForm({"slot": "x", "phone_country": country, "contact_phone": number})
+            return form.cleaned_data["contact_phone"] if form.is_valid() else None
+
+        self.assertEqual(clean("56", "1234 5678"), "+56912345678")
+        self.assertEqual(clean("56", "9 1234 5678"), "+56912345678")
+        self.assertEqual(clean("56", "+56 9 1234 5678"), "+56912345678")
+        self.assertEqual(clean("56", "22 345 6789"), "+56223456789")
+        self.assertEqual(clean("54", "11 2345 6789"), "+541123456789")
+        self.assertIsNone(clean("56", "1234"))
+        self.assertEqual(split_phone("+56912345678"), ("56", "12345678"))
+        self.assertEqual(split_phone("+541123456789"), ("54", "1123456789"))
+        self.assertEqual(split_phone(""), ("56", ""))
 
     def test_rejects_unsupported_file(self):
         file = SimpleUploadedFile("orden.txt", b"hola", content_type="text/plain")

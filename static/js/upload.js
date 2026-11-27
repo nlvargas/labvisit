@@ -21,6 +21,9 @@ async function shrink(file) {
   return new File([blob], name, { type: "image/jpeg" });
 }
 
+const MAX_BYTES = 10 * 1024 * 1024;
+const TYPES = /^(image\/(jpeg|png|heic|heif|webp)|application\/pdf)$/;
+
 document.querySelectorAll("[data-dropzone]").forEach((zone) => {
   const form = zone.closest("form");
   const input = zone.querySelector("input[type=file]");
@@ -29,7 +32,8 @@ document.querySelectorAll("[data-dropzone]").forEach((zone) => {
   const button = form.querySelector("[data-submit]");
   const error = form.querySelector("[data-error]");
   const buttonLabel = button.textContent;
-  let upload = null;
+  const csrf = () => form.querySelector("[name=csrfmiddlewaretoken]").value;
+  let prepared = null;
   let waiting = false;
 
   function showPreview(file) {
@@ -47,51 +51,79 @@ document.querySelectorAll("[data-dropzone]").forEach((zone) => {
     error.hidden = !message;
   }
 
-  async function start(file) {
+  function reset(message) {
+    prepared = null;
+    zone.classList.remove("has-file");
+    filename.textContent = "";
+    showPreview(null);
+    button.textContent = buttonLabel;
+    button.disabled = false;
+    waiting = false;
+    showError(message);
+  }
+
+  function start(file) {
     if (!file) return;
     showError("");
+    if (file.type && !TYPES.test(file.type)) return reset("Sube una foto (JPG, PNG, HEIC) o un PDF.");
     filename.textContent = file.name;
     showPreview(file);
     zone.classList.add("has-file");
-    const current = (async () => {
+    prepared = shrink(file);
+  }
+
+  async function post(url, body) {
+    body.append("csrfmiddlewaretoken", csrf());
+    const response = await fetch(url, { method: "POST", body, headers: { Accept: "application/json" } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "No pudimos subir el archivo. Intenta de nuevo.");
+    return data;
+  }
+
+  // Fast path: create the order, keep the file in the browser and let step 2 upload it while the patient types.
+  async function createThenUpload(file) {
+    if (!window.uploadStore || !form.dataset.startUpload) return null;
+    const order = await post(form.dataset.startUpload, new FormData());
+    const saved = await uploadStore.put(order.id, file);
+    if (!saved) {
+      // No room in the browser: upload to the order we just made, then move on.
+      button.textContent = "Subiendo tu orden…";
       const body = new FormData();
-      body.append("file", await shrink(file));
-      body.append("csrfmiddlewaretoken", form.querySelector("[name=csrfmiddlewaretoken]").value);
-      const response = await fetch(form.action || window.location.href, {
-        method: "POST",
-        body,
-        headers: { Accept: "application/json" },
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.url) throw new Error(data.error || "No pudimos subir el archivo. Intenta de nuevo.");
-      return data.url;
-    })();
-    upload = current;
-    current.catch((err) => {
-      if (upload !== current) return;
-      upload = null;
-      zone.classList.remove("has-file");
-      filename.textContent = "";
-      showPreview(null);
-      button.textContent = buttonLabel;
-      button.disabled = false;
-      waiting = false;
-      showError(err.message);
-    });
+      body.append("file", file);
+      await post(order.upload, body);
+    }
+    return order.url;
+  }
+
+  async function uploadNow(file) {
+    const body = new FormData();
+    body.append("file", file);
+    return (await post(form.action || window.location.href, body)).url;
   }
 
   form.addEventListener("submit", async (event) => {
-    if (!upload) return;
+    if (!prepared) return;
     event.preventDefault();
     if (waiting) return;
     waiting = true;
     button.disabled = true;
-    button.textContent = "Subiendo tu orden…";
-    const pending = upload;
+    button.textContent = "Preparando tu orden…";
     try {
-      window.location.href = await pending;
-    } catch {
-      // the error is shown by start()
+      const file = await prepared;
+      if (file.size > MAX_BYTES) return reset("El archivo es muy grande. El máximo es 10 MB.");
+      let url = null;
+      try {
+        url = await createThenUpload(file);
+      } catch {
+        url = null;
+      }
+      if (!url) {
+        button.textContent = "Subiendo tu orden…";
+        url = await uploadNow(file);
+      }
+      window.location.href = url;
+    } catch (err) {
+      reset(err.message);
     }
   });
 

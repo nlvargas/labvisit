@@ -7,9 +7,11 @@
   <h2>Tu orden médica</h2>
   <div id="reading-status">{% include "orders/partials/reading_status.html" %}</div>
 </section>
+{% include "orders/partials/pending_upload.html" %}
 {% else %}
 <section class="card" hx-headers='{"X-Step": "details"}'>
   <h2>¿Qué exámenes te pidieron?</h2>
+  {% if order.error == "upload_rejected" or order.error == "upload_lost" %}<p class="notice small">No recibimos el archivo de tu orden. Agrega aquí los exámenes o <a href="{% url 'start' %}">súbela de nuevo</a>.</p>{% endif %}
   <div hidden data-reading-state="done"></div>
   {% include "orders/partials/lines.html" %}
   {% include "orders/partials/exam_search.html" %}

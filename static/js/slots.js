@@ -34,3 +34,12 @@ document.querySelectorAll("[data-slot-picker]").forEach((form) => {
     });
   });
 });
+
+// Chile shows "+56 9" in the selector, so the patient types only the last 8 digits.
+document.querySelectorAll("[data-phone-country]").forEach((select) => {
+  const input = select.parentElement.querySelector("[data-phone-number]");
+  if (!input) return;
+  const update = () => { input.placeholder = select.value === "56" ? "1234 5678" : "Número"; };
+  select.addEventListener("change", () => { update(); input.focus(); });
+  update();
+});

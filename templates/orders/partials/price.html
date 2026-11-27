@@ -1,13 +1,9 @@
 {% load money %}
-<div id="price"{% if oob %} hx-swap-oob="true"{% endif %}>
+<div id="price"{% if oob %} hx-swap-oob="true"{% endif %}{% if quote %} data-visit="{{ quote.visit_fee_clp }}" data-discount="{{ quote.visit_discount_clp }}"{% endif %}>
   {% if quote %}
   <table class="quote">
-    <tbody>
-      {% for line in quote.lines %}
-      <tr><td>{{ line.exam.name }}</td><td class="num">{% if line.amount_clp is not None %}{{ line.amount_clp|clp }}{% else %}A confirmar{% endif %}</td></tr>
-      {% endfor %}
-    </tbody>
     <tfoot>
+      <tr class="subtotal"><td data-exams-label>{% with n=quote.lines|length %}{% if n == 1 %}1 examen{% else %}{{ n }} exámenes{% endif %}{% endwith %}</td><td class="num" data-exams-total>{{ quote.exams_clp|clp }}</td></tr>
       <tr class="subtotal"><td>Visita a domicilio{% if order.distance_km is not None %} ({{ order.distance_km|floatformat:1 }} km){% endif %}</td><td class="num">{{ quote.visit_fee_clp|clp }}</td></tr>
       {% if quote.visit_discount_clp %}<tr class="subtotal"><td>Descuento por horario en ruta</td><td class="num">−{{ quote.visit_discount_clp|clp }}</td></tr>{% endif %}
       <tr><th>Total</th><th class="num">{{ quote.total_clp|clp }}</th></tr>

@@ -22,6 +22,41 @@
     knownLines = null;
   });
 
+  // Ticking a box answers at once: the line, the count and the totals change before the server replies,
+  // and the server's version replaces them a moment later (same state, so nothing visibly jumps).
+  const clp = (n) => "$" + Math.round(n).toLocaleString("es-CL").replace(/,/g, ".");
+  document.addEventListener("click", (e) => {
+    const button = e.target.closest("#lines .check");
+    if (!button) return;
+    const line = button.closest(".line");
+    const on = !line.classList.contains("is-on");
+    line.classList.toggle("is-on", on);
+    line.classList.toggle("is-off", !on);
+    line.classList.remove("is-ask");
+    button.setAttribute("aria-pressed", String(on));
+    const action = button.querySelector(".action");
+    if (action) action.textContent = on ? "Quitar" : "Incluir";
+    line.querySelector(".source")?.remove();
+    const chosen = [...document.querySelectorAll("#lines .line.is-on")];
+    const count = document.querySelector("#lines .lines-hint .count");
+    const total = document.querySelectorAll("#lines .line.is-on, #lines .line.is-off, #lines .line.is-ask").length;
+    if (count) count.textContent = `${chosen.length} de ${total} seleccionado${chosen.length === 1 ? "" : "s"}`;
+    const price = document.getElementById("price");
+    if (!price || !price.dataset.visit || chosen.some((l) => !l.dataset.price)) return;
+    const exams = chosen.reduce((sum, l) => sum + Number(l.dataset.price), 0);
+    const examsCell = price.querySelector("[data-exams-total]");
+    const label = price.querySelector("[data-exams-label]");
+    const totalCell = price.querySelector("tfoot tr:last-child .num");
+    if (examsCell) examsCell.textContent = clp(exams);
+    if (label) label.textContent = chosen.length === 1 ? "1 examen" : `${chosen.length} exámenes`;
+    if (totalCell) {
+      totalCell.textContent = clp(exams + Number(price.dataset.visit) - Number(price.dataset.discount || 0));
+      replay(totalCell, "total-changed");
+      lastTotal = totalCell.textContent;
+    }
+    updateDock();
+  });
+
   // The total settles into its new value instead of jumping.
   const totalCell = () => document.querySelector("#price tfoot tr:last-child .num");
   let lastTotal = totalCell()?.textContent;

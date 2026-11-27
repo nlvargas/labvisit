@@ -5,6 +5,8 @@ from . import views
 urlpatterns = [
     path("", views.start, name="start"),
     path("order/manual/", views.start_manual, name="start_manual"),
+    path("order/new/", views.start_upload, name="start_upload"),
+    path("order/<uuid:public_id>/file/", views.upload_file, name="upload_file"),
     path("order/<uuid:public_id>/", views.order_detail, name="order"),
     path("order/<uuid:public_id>/details/", views.order_details, name="order_details"),
     path("order/<uuid:public_id>/retry/", views.retry_order, name="retry_order"),

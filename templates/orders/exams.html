@@ -2,6 +2,7 @@
 {% load static %}
 {% block content %}
 {% include "orders/partials/steps.html" with current=3 %}
+{% include "orders/partials/pending_upload.html" %}
 <section class="card">
   <h1>Revisa tus exámenes</h1>
   {% if order.is_reading %}

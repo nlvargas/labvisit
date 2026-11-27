@@ -94,6 +94,11 @@ class Order(models.Model):
         return str(self.coverage) if self.coverage else ""
 
     @property
+    def awaiting_file(self):
+        """Created from the web before its file arrived: the browser uploads it while the patient fills step 2."""
+        return self.status == self.Status.PENDING and not self.file
+
+    @property
     def is_manual(self):
         return not self.file and not self.is_reading
 

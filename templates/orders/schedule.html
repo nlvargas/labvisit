@@ -38,7 +38,8 @@
     <span>{% with n=quote.lines|length %}{% if n == 1 %}1 examen{% else %}{{ n }} exámenes{% endif %}{% endwith %} y visita a domicilio</span>
     <strong>{{ quote.total_clp|clp }}</strong>
   </div>
-  <p class="muted small">Con {{ order.coverage_label }}. Visita en {{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}. <a href="{% url 'exams' order.public_id %}">Ver detalle o cambiar</a></p>
+  <p class="muted small">Con {{ order.coverage_label }}. Visita en {{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}.</p>
+  <p class="small"><a href="{% url 'exams' order.public_id %}">Ver detalle o cambiar</a></p>
   {% if quote.missing_prices %}<p class="muted small">Algunos precios los confirma el laboratorio.</p>{% endif %}
 </section>
 

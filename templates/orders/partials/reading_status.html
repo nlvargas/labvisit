@@ -2,7 +2,8 @@
 <div class="reading-strip" data-reading-state="reading"
      hx-get="{% url 'order_status' order.public_id %}" hx-trigger="every 2s" hx-target="#reading-status" hx-swap="innerHTML">
   <span class="mini-spinner" aria-hidden="true"></span>
-  <span id="status-text" data-cycling data-messages="Leyendo tu orden…|Identificando los exámenes…|Buscándolos en el catálogo…|Ya casi está…">Leyendo tu orden…</span>
+  {% if order.awaiting_file %}<span id="status-text">Subiendo tu orden…</span>
+  {% else %}<span id="status-text" data-cycling data-messages="Leyendo tu orden…|Identificando los exámenes…|Buscándolos en el catálogo…|Ya casi está…">Leyendo tu orden…</span>{% endif %}
   <span class="muted small">Mientras tanto, completa estos datos.</span>
 </div>
 {% elif order.status == "failed" %}

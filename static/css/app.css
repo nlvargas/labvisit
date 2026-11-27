@@ -121,6 +121,9 @@ gmp-place-autocomplete { width: 100%; margin-top: 6px; color-scheme: light; back
 .address-current { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; padding: 12px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); }
 .warn { color: var(--warn); }
 .check .action { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--muted); }
+.line-price { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.line-price + .action { margin-left: 12px; min-width: 52px; text-align: right; }
+.is-off .line-price { color: var(--muted); font-weight: 400; }
 .is-on .check .action { color: var(--accent-text); }
 .is-ask .check .action { color: var(--warn); }
 .lines-hint { margin: 16px 0 -8px; }
@@ -255,7 +258,7 @@ input[type=password], textarea { width: 100%; padding: 12px; border: 1px solid v
 .nurse-lab { margin: 0 4px 16px; }
 
 /* Motion. Fast, eased, no bounce; entrances ~200ms, exits shorter. */
-.box, .line, .choice span, .result, .chip { transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out, box-shadow .15s ease-out; }
+.box, .line, .choice span, .result, .chip, .line .name, .line-price { transition: background-color .1s ease-out, border-color .1s ease-out, color .1s ease-out, box-shadow .1s ease-out; }
 .lines.stagger .line, .line.is-new { animation: rise .24s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d, 0s); }
 .line.is-new { animation-delay: 0s; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -284,3 +287,7 @@ input[type=password], textarea { width: 100%; padding: 12px; border: 1px solid v
   .lines.stagger .line, .line.is-new, #search-results .results, .slot-picker [data-day].is-shown .choice,
   .total-changed, .busy-label, .just-booked, .just-booked > * { animation: none; }
 }
+
+.phone-field { display: flex; gap: 8px; margin-top: 6px; }
+.phone-field select { width: auto; flex: none; margin-top: 0; padding-right: 8px; font-variant-numeric: tabular-nums; }
+.phone-field input { flex: 1; min-width: 0; margin-top: 0; }
