@@ -312,3 +312,10 @@ input[type=password], textarea { width: 100%; padding: 12px; border: 1px solid v
 .slot-picker .choice { display: block; }
 .slot-picker .choice span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 0; height: 58px; padding: 6px 8px; white-space: nowrap; }
 .slot-picker .deal-tag { margin-top: 2px; }
+
+/* Booked: date with the calendar button beside it, then fasting and any other preparation. */
+.booked-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 4px 0 8px; }
+.booked-row .booked-slot { margin: 0; }
+.btn.btn-small { display: inline-block; width: auto; margin: 0; padding: 10px 14px; font-size: 13px; }
+.prep-extra { margin-top: 14px; }
+.btn-icon { display: inline-flex !important; align-items: center; gap: 8px; flex: none; }

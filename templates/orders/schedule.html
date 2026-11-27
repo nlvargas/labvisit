@@ -8,9 +8,11 @@
 <section class="card" id="booking"{% if order.is_booked %} data-booked{% endif %}>
   {% if order.is_booked %}
     <h1>Visita reservada</h1>
-    <p class="booked-slot">{{ slot_label|capfirst }}</p>
-    {% if quote.visit_discount_clp %}<p class="deal-note strong">Tienes {{ quote.visit_discount_clp|clp }} de descuento en la visita por elegir una hora en ruta.</p>{% endif %}
-    <p class="muted">Llegamos dentro de ese horario. El laboratorio te contactará al {{ order.contact_phone }} si necesita confirmar algo.</p>
+    <div class="booked-row">
+      <p class="booked-slot">{{ slot_label|capfirst }}</p>
+      <a class="btn btn-small btn-icon" href="{% url 'calendar_event' order.public_id %}" aria-label="Agregar a mi calendario"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 6.5h13M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Calendario</a>
+    </div>
+    <p class="muted">El laboratorio te contactará al {{ order.contact_phone }} para enviar un recordatorio antes de la visita o si necesita confirmar algo.</p>
     {% if fasting_from %}
     <div class="fasting">
       <span class="fasting-label">Deja de comer a las</span>
@@ -18,14 +20,11 @@
       <span class="small">Ayuno de {{ prep.fasting_hours }} horas. Puedes tomar agua.</span>
     </div>
     {% endif %}
-    {% if order.lab.show_online_payment %}
-    <button type="button" class="btn primary">Pagar en línea {{ quote.total_clp|clp }}</button>
-    <p class="muted small center">Paga ahora con tarjeta o transferencia y no pagas nada en la visita.</p>
-    <a class="btn" href="{% url 'calendar_event' order.public_id %}">Agregar a mi calendario</a>
-    {% else %}
-    <a class="btn primary" href="{% url 'calendar_event' order.public_id %}">Agregar a mi calendario</a>
+    {% if prep.instructions %}
+    <ul class="prep prep-extra">
+      {% for text in prep.instructions %}<li>{{ text }}</li>{% endfor %}
+    </ul>
     {% endif %}
-    <p class="muted small center">Con {% if fasting_from %}una alarma para empezar el ayuno y {% endif %}otra una hora antes de la visita.</p>
     <details class="change-slot">
       <summary>Cambiar hora</summary>
       {% include "orders/partials/slot_picker.html" %}
@@ -36,14 +35,11 @@
   {% endif %}
 </section>
 
-{% if order.is_booked %}
+{% if order.is_booked and order.lab.show_online_payment %}
 <section class="card">
-  <h2>Cómo prepararte</h2>
-  <ul class="prep">
-    {% if prep.fasting_hours %}<li><strong>Ayuno de {{ prep.fasting_hours }} horas.</strong> Puedes tomar agua.</li>
-    {% else %}<li>No necesitas ayuno.</li>{% endif %}
-    {% for text in prep.instructions %}<li>{{ text }}</li>{% endfor %}
-  </ul>
+  <h2>Pago</h2>
+  <p class="muted small">Paga ahora con tarjeta o transferencia y no pagas nada en la visita.</p>
+  <button type="button" class="btn primary">Pagar en línea {{ quote.total_clp|clp }}</button>
 </section>
 {% endif %}
 </div>

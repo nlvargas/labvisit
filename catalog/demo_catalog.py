@@ -1,7 +1,7 @@
 """Demo catalog. Prices follow Clínica Adventista's public 2026 price list (Fonasa and private
 columns); lines marked "est." weren't on that list and are estimates. Labs replace all of this."""
 
-URINE_MORNING = "Recolectar la primera orina de la mañana, segundo chorro, en frasco estéril, después de un aseo genital con agua."
+URINE_MORNING = "Durante la visita te pediremos una muestra de orina."
 URINE_24H = "Recolectar toda la orina de 24 horas en el bidón que entrega el laboratorio, partiendo después de la primera orina del día."
 STOOL = "Recolectar una muestra de deposiciones en el frasco que entrega el laboratorio."
 STOOL_SERIAL = "Recolectar tres muestras de deposiciones en días distintos, en el frasco con líquido que entrega el laboratorio."
