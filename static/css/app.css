@@ -304,3 +304,11 @@ input[type=password], textarea { width: 100%; padding: 12px; border: 1px solid v
   .checkout-side { position: static; }
   .slot-total:not([hidden]) { display: block; }
 }
+
+/* Day and hour boxes: one size per row type, whether or not they carry a discount tag. */
+.slot-picker .choices { display: grid; gap: 8px; }
+.slot-picker .day-tabs .choices { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.slot-picker [data-day] .choices { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.slot-picker .choice { display: block; }
+.slot-picker .choice span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 0; height: 58px; padding: 6px 8px; white-space: nowrap; }
+.slot-picker .deal-tag { margin-top: 2px; }
