@@ -34,7 +34,7 @@
       <ul>
         <li>Se envía cifrada y se guarda en un almacenamiento privado, sin acceso público.</li>
         <li>Usamos tus datos solo para cotizar y agendar tu toma de muestras.</li>
-        <li>Borramos la foto de tu orden a los {{ retention_days }} días.</li>
+        <li>Borramos la foto de tu orden {{ file_days_after_visit }} días después de tu visita, o a los {{ retention_days }} días si no reservas.</li>
       </ul>
       <a class="small" href="https://compile.cl/privacidad" target="_blank" rel="noopener">Política de privacidad</a>
     </div>

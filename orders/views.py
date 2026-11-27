@@ -88,7 +88,8 @@ def start(request):
         logger.info("Upload rejected: %s", form.errors.as_text().replace("\n", " "))
         if wants_json:
             return JsonResponse({"error": form.errors["file"][0]}, status=400)
-    return render(request, "orders/start.html", {"form": form, "retention_days": settings.RETENTION_DAYS})
+    return render(request, "orders/start.html", {"form": form, "retention_days": settings.RETENTION_DAYS,
+                                                "file_days_after_visit": settings.FILE_DAYS_AFTER_VISIT})
 
 
 @require_POST

@@ -122,6 +122,8 @@ if not DEBUG:
 
 # days before order files, WhatsApp messages and unbooked quotes are deleted (see compile.cl/privacidad)
 RETENTION_DAYS = env.int("RETENTION_DAYS", default=90)
+# the order's photo or PDF of a booked visit goes this many days after the visit, whichever comes first
+FILE_DAYS_AFTER_VISIT = env.int("FILE_DAYS_AFTER_VISIT", default=7)
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024

@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.utils import timezone
 
 from orders.models import Order
@@ -14,15 +14,18 @@ logger = logging.getLogger("orders")
 
 
 class Command(BaseCommand):
-    help = ("Deletes order files, WhatsApp messages, unbooked orders, logged slot offers and superseded route plans "
+    help = ("Deletes order files FILE_DAYS_AFTER_VISIT days after the visit, and order files, WhatsApp messages, unbooked orders, logged slot offers and superseded route plans "
             "older than RETENTION_DAYS.")
 
     def add_arguments(self, parser):
         parser.add_argument("--dry-run", action="store_true")
 
     def handle(self, *args, dry_run=False, **options):
-        cutoff = timezone.now() - timedelta(days=settings.RETENTION_DAYS)
-        old_files = Order.objects.filter(created_at__lt=cutoff).exclude(file="")
+        now = timezone.now()
+        cutoff = now - timedelta(days=settings.RETENTION_DAYS)
+        after_visit = now - timedelta(days=settings.FILE_DAYS_AFTER_VISIT)
+        old_files = (Order.objects.filter(Q(created_at__lt=cutoff) | Q(slot_start__lt=after_visit))
+                     .exclude(file=""))
         unbooked = Order.objects.filter(created_at__lt=cutoff, slot_start__isnull=True)
         messages = Message.objects.filter(created_at__lt=cutoff)
         idle = Conversation.objects.filter(updated_at__lt=cutoff)

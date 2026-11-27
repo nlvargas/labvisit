@@ -210,7 +210,7 @@ class FlowTests(TestCase):
         services.add_exam(order, Exam.objects.get(lab=self.lab, name="Hemograma"))
         page = self.client.get(reverse("schedule", args=[order.public_id]))
         self.assertContains(page, "Datos del paciente")
-        self.assertContains(self.client.get(reverse("start")), "Borramos la foto de tu orden a los 90 días")
+        self.assertContains(self.client.get(reverse("start")), "7 días después de tu visita, o a los 90 días")
         start = slots.available_slots(self.lab)[0].slots[0]
         url = reverse("book", args=[order.public_id])
         response = self.client.post(url, {"slot": start.isoformat(), "patient_name": "Ana Pérez", "patient_rut": "11.111.111-2"})
@@ -627,7 +627,7 @@ class SlotTests(TestCase):
         self.assertEqual(self.lab.public_url, "https://lab.lab.compile.cl")
 
 
-@override_settings(MEDIA_ROOT=MEDIA, RETENTION_DAYS=90)
+@override_settings(MEDIA_ROOT=MEDIA, RETENTION_DAYS=90, FILE_DAYS_AFTER_VISIT=7)
 class PurgeTests(TestCase):
     def test_purges_old_files_messages_and_unbooked_orders(self):
         from whatsapp.models import Conversation, Message
@@ -650,8 +650,17 @@ class PurgeTests(TestCase):
         superseded, kept = (RoutePlan.objects.create(lab=lab, date=old.date(), trigger="booking") for _ in range(2))
         RoutePlan.objects.update(created_at=old)
 
+        visited = Order.objects.create(lab=lab, slot_start=timezone.now() - timedelta(days=8))
+        visited.file.save("v.jpg", io.BytesIO(b"x"))
+        upcoming = Order.objects.create(lab=lab, slot_start=timezone.now() - timedelta(days=6))
+        upcoming.file.save("u.jpg", io.BytesIO(b"x"))
+
         call_command("purge_old_data", stdout=io.StringIO())
 
+        visited.refresh_from_db()
+        upcoming.refresh_from_db()
+        self.assertEqual(visited.file.name, "")
+        self.assertNotEqual(upcoming.file.name, "")
         booked.refresh_from_db()
         self.assertEqual(booked.file.name, "")
         self.assertFalse(Order.objects.filter(pk=unbooked.pk).exists())
