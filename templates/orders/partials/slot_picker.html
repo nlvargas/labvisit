@@ -23,6 +23,16 @@
   {% endfor %}
   {% if has_deals %}<p class="muted small">Las horas con descuento calzan con la ruta que ya tenemos ese día.</p>{% endif %}
   <p class="slot-total" data-slot-total hidden></p>
+  {% if booking_form.ask_patient %}
+  <fieldset class="field patient-fields">
+    <legend class="small strong">Datos del paciente</legend>
+    <p class="muted small">{% if order.file %}No pudimos leerlos bien en la orden. {% endif %}El laboratorio los necesita para registrar tus exámenes.</p>
+    <div class="field-row">
+      <label class="field"><span class="small strong">{{ booking_form.patient_name.label }}</span>{{ booking_form.patient_name }}{% if booking_form.patient_name.errors %}<span class="error small">{{ booking_form.patient_name.errors.0 }}</span>{% endif %}</label>
+      <label class="field"><span class="small strong">{{ booking_form.patient_rut.label }}</span>{{ booking_form.patient_rut }}{% if booking_form.patient_rut.errors %}<span class="error small">{{ booking_form.patient_rut.errors.0 }}</span>{% endif %}</label>
+    </div>
+  </fieldset>
+  {% endif %}
   {% if booking_form.ask_phone %}
   {% include "orders/partials/phone_field.html" with form=booking_form hint="Por WhatsApp te confirmamos la reserva y te recordamos la visita." %}
   {% else %}

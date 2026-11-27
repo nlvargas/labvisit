@@ -203,6 +203,25 @@ class FlowTests(TestCase):
         order.completed_at = now
         self.assertEqual(visit_progress(order, now)["state"], "done")
 
+    def test_patient_types_name_and_rut_when_the_order_lacks_them(self):
+        order = Order.objects.create(lab=self.lab, status=Order.Status.READY, contact_phone="+56911112222",
+                                     coverage=Coverage.objects.get(lab=self.lab, kind="fonasa"),
+                                     address="Los Leones 10", visit_fee_clp=18000)
+        services.add_exam(order, Exam.objects.get(lab=self.lab, name="Hemograma"))
+        page = self.client.get(reverse("schedule", args=[order.public_id]))
+        self.assertContains(page, "Datos del paciente")
+        self.assertContains(self.client.get(reverse("start")), "Borramos la foto de tu orden a los 90 días")
+        start = slots.available_slots(self.lab)[0].slots[0]
+        url = reverse("book", args=[order.public_id])
+        response = self.client.post(url, {"slot": start.isoformat(), "patient_name": "Ana Pérez", "patient_rut": "11.111.111-2"})
+        self.assertEqual(response.status_code, 422)
+        self.assertContains(response, "dígito verificador", status_code=422)
+        response = self.client.post(url, {"slot": start.isoformat(), "patient_name": " Ana   Pérez ", "patient_rut": "111111111"})
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual((order.patient_name, order.patient_rut, order.patient_rut_valid), ("Ana Pérez", "11.111.111-1", True))
+        self.assertNotContains(self.client.get(reverse("schedule", args=[order.public_id])), "Datos del paciente")
+
     def test_rejects_unsupported_file(self):
         file = SimpleUploadedFile("orden.txt", b"hola", content_type="text/plain")
         response = self.client.post(reverse("start"), {"file": file})

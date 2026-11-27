@@ -349,3 +349,11 @@ a.step:hover { color: var(--ink); }
 .pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0 8px; }
 .pages img { width: 64px; height: 84px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .lightbox, .lightbox img, .lightbox.is-closing, .pulse-dot { animation: none; } }
+
+.privacy-note { display: flex; gap: 12px; margin-top: 16px; padding: 14px; border-radius: var(--radius-sm); background: var(--bg); font-size: 14px; color: var(--muted); }
+.privacy-note svg { flex: none; margin-top: 2px; color: var(--accent-text); }
+.privacy-note strong { color: var(--ink); }
+.privacy-note ul { margin: 6px 0 6px; padding-left: 18px; }
+.privacy-note li { margin-bottom: 2px; }
+.patient-fields { margin-top: 18px; }
+.patient-fields .field-row .field { margin-top: 6px; }

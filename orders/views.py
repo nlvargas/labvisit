@@ -88,7 +88,7 @@ def start(request):
         logger.info("Upload rejected: %s", form.errors.as_text().replace("\n", " "))
         if wants_json:
             return JsonResponse({"error": form.errors["file"][0]}, status=400)
-    return render(request, "orders/start.html", {"form": form})
+    return render(request, "orders/start.html", {"form": form, "retention_days": settings.RETENTION_DAYS})
 
 
 @require_POST
@@ -260,8 +260,13 @@ def add_exam(request, public_id, exam_id):
     return render(request, "orders/partials/lines.html", context)
 
 
+def _needs_patient(order):
+    return not order.patient_name or not order.patient_rut_valid
+
+
 def _booking_form(order):
-    return BookingForm(ask_phone=not order.contact_phone)
+    initial = {"patient_name": order.patient_name, "patient_rut": order.patient_rut}
+    return BookingForm(ask_phone=not order.contact_phone, ask_patient=_needs_patient(order), initial=initial)
 
 
 def _quote_context(order, exams, booking_form=None, log_offers=True):
@@ -321,12 +326,17 @@ def book(request, public_id):
     exams = _quote_ready(request, order)
     if exams is None:
         return _not_ready_redirect(order)
-    form = BookingForm(request.POST, ask_phone=not order.contact_phone)
+    form = BookingForm(request.POST, ask_phone=not order.contact_phone, ask_patient=_needs_patient(order))
     if form.is_valid():
         start = slots.parse_slot(form.cleaned_data["slot"])
         if form.ask_phone:
             order.contact_phone = form.cleaned_data["contact_phone"]
             order.save(update_fields=["contact_phone"])
+        if form.ask_patient:
+            order.patient_name = form.cleaned_data["patient_name"]
+            order.patient_rut, order.patient_rut_valid = form.cleaned_data["patient_rut"], True
+            order.save(update_fields=["patient_name", "patient_rut", "patient_rut_valid"])
+            logger.info("Order %s: patient typed name and RUT", order.public_id)
         if start and slots.book(order, start):
             logger.info("Order %s: booked %s", order.public_id, start.isoformat())
             if order.channel == Order.Channel.WEB:
@@ -353,7 +363,9 @@ def order_file(request, public_id):
     order = _order(request, public_id)
     if not order.file:
         raise Http404
-    return redirect(order.file.url)
+    response = redirect(order.file.url)
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def visit_progress(order, now=None):

@@ -118,6 +118,7 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
 
 # days before order files, WhatsApp messages and unbooked quotes are deleted (see compile.cl/privacidad)
 RETENTION_DAYS = env.int("RETENTION_DAYS", default=90)

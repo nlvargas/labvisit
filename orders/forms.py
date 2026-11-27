@@ -5,6 +5,7 @@ from catalog.models import Coverage
 from labs.geo import distance_km, visit_fee
 
 from .models import Order
+from .rut import format_rut
 
 ALLOWED_TYPES = {
     "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf",
@@ -159,11 +160,35 @@ class BookingForm(forms.Form):
     """Step 4. The phone is asked in step 2; only orders that arrive here without one ask for it again."""
     slot = forms.CharField(error_messages={"required": "Elige una hora."})
 
-    def __init__(self, *args, ask_phone=False, **kwargs):
+    def __init__(self, *args, ask_phone=False, ask_patient=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.ask_phone = ask_phone
+        self.ask_patient = ask_patient
         if ask_phone:
             self.fields.update(phone_fields())
+        if ask_patient:
+            # Asked only when the order didn't give us a name and a valid RUT (or there was no order).
+            self.fields["patient_name"] = forms.CharField(
+                label="Nombre completo del paciente", max_length=160,
+                error_messages={"required": "Escribe el nombre del paciente."},
+                widget=forms.TextInput(attrs={"autocomplete": "name", "placeholder": "Nombre y apellidos"}))
+            self.fields["patient_rut"] = forms.CharField(
+                label="RUT del paciente", max_length=20,
+                error_messages={"required": "Escribe el RUT del paciente."},
+                widget=forms.TextInput(attrs={"placeholder": "12.345.678-5", "autocapitalize": "characters",
+                                              "data-rut": ""}))
+
+    def clean_patient_rut(self):
+        rut = format_rut(self.cleaned_data["patient_rut"])
+        if not rut:
+            raise forms.ValidationError("Revisa el RUT: el dígito verificador no calza.")
+        return rut
+
+    def clean_patient_name(self):
+        name = " ".join(self.cleaned_data["patient_name"].split())
+        if len(name) < 3:
+            raise forms.ValidationError("Escribe el nombre completo del paciente.")
+        return name
 
     def clean(self):
         cleaned = super().clean()
