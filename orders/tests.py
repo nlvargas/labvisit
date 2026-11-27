@@ -218,7 +218,7 @@ class FlowTests(TestCase):
         self.client.post(reverse("toggle_line", args=[order.public_id, line.pk]))
 
         response = self.client.get(reverse("schedule", args=[order.public_id]))
-        self.assertContains(response, "Ayuno de 12 horas")
+        self.assertNotContains(response, "Cómo prepararte")
         self.assertContains(response, "Elige el horario")
 
         start = slots.available_slots(self.lab)[0].slots[0]
@@ -228,7 +228,9 @@ class FlowTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.slot_start, start)
         self.assertEqual(order.contact_phone, "+56912345678")
-        self.assertContains(self.client.get(reverse("schedule", args=[order.public_id])), "Visita reservada")
+        booked = self.client.get(reverse("schedule", args=[order.public_id]))
+        self.assertContains(booked, "Visita reservada")
+        self.assertContains(booked, "Ayuno de 12 horas")
 
         other = Order.objects.create(lab=self.lab)
         response = self.client.post(reverse("book", args=[other.public_id]),

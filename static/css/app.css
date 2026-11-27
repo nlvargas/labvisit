@@ -289,5 +289,18 @@ input[type=password], textarea { width: 100%; padding: 12px; border: 1px solid v
 }
 
 .phone-field { display: flex; gap: 8px; margin-top: 6px; }
-.phone-field select { width: auto; flex: none; margin-top: 0; padding-right: 8px; font-variant-numeric: tabular-nums; }
+.phone-field select { width: auto; flex: none; margin-top: 0; padding: 12px 36px 12px 12px; appearance: none; -webkit-appearance: none; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27 viewBox=%270 0 12 8%27%3E%3Cpath d=%27M1 1.5l5 5 5-5%27 fill=%27none%27 stroke=%27%236f7679%27 stroke-width=%271.8%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") no-repeat right 12px center; font-variant-numeric: tabular-nums; }
 .phone-field input { flex: 1; min-width: 0; margin-top: 0; }
+
+/* Steps 3 and 4: the booking summary sits on the right, like a checkout cart. */
+.page.page-checkout { max-width: 1040px; }
+.checkout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 20px; align-items: start; }
+.checkout-side { position: sticky; top: 16px; }
+.checkout-side .quote { margin-top: 4px; }
+.deal-row td { color: #1b7a43 !important; }
+.slot-total { display: none; margin: 14px 0 0; font-size: 17px; }
+@media (max-width: 860px) {
+  .checkout { grid-template-columns: minmax(0, 1fr); }
+  .checkout-side { position: static; }
+  .slot-total:not([hidden]) { display: block; }
+}

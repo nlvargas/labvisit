@@ -63,6 +63,11 @@ def parameters(order, today):
     fasting = slots.fasting_start(order.slot_start, prep.fasting_hours)
     prep_text = (f"Recuerda el ayuno de {prep.fasting_hours} horas: deja de comer a las {fasting}." if fasting
                  else "No necesitas ayuno.")
+    # The rest of the preparation (urine sample, etc.) rides in the same variable: Meta variables can't hold
+    # line breaks, so it's one sentence after another.
+    extra = " ".join(text.strip().rstrip(".") + "." for text in prep.instructions if text.strip())
+    if extra:
+        prep_text = f"{prep_text} {extra}"
     return [order.lab.name, when, prep_text, _order_url(order)]
 
 

@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% load money %}
+{% block page_class %}page-checkout{% endblock %}
 {% block content %}
 {% if not order.is_booked %}{% include "orders/partials/steps.html" with current=4 %}{% endif %}
+<div class="checkout">
+<div class="checkout-main">
 <section class="card" id="booking"{% if order.is_booked %} data-booked{% endif %}>
   {% if order.is_booked %}
     <h1>Visita reservada</h1>
@@ -33,16 +36,7 @@
   {% endif %}
 </section>
 
-<section class="card">
-  <div class="summary-total">
-    <span>{% with n=quote.lines|length %}{% if n == 1 %}1 examen{% else %}{{ n }} exámenes{% endif %}{% endwith %} y visita a domicilio</span>
-    <strong>{{ quote.total_clp|clp }}</strong>
-  </div>
-  <p class="muted small">Con {{ order.coverage_label }}. Visita en {{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}.</p>
-  <p class="small"><a href="{% url 'exams' order.public_id %}">Ver detalle o cambiar</a></p>
-  {% if quote.missing_prices %}<p class="muted small">Algunos precios los confirma el laboratorio.</p>{% endif %}
-</section>
-
+{% if order.is_booked %}
 <section class="card">
   <h2>Cómo prepararte</h2>
   <ul class="prep">
@@ -51,4 +45,24 @@
     {% for text in prep.instructions %}<li>{{ text }}</li>{% endfor %}
   </ul>
 </section>
+{% endif %}
+</div>
+
+<aside class="checkout-side">
+<section class="card" data-summary data-exams="{{ quote.exams_clp }}" data-visit="{{ quote.visit_fee_clp }}">
+  <h2>Tu reserva</h2>
+  <table class="quote">
+    <tfoot>
+      <tr class="subtotal"><td>{% with n=quote.lines|length %}{% if n == 1 %}1 examen{% else %}{{ n }} exámenes{% endif %}{% endwith %}</td><td class="num">{{ quote.exams_clp|clp }}</td></tr>
+      <tr class="subtotal"><td>Visita a domicilio</td><td class="num">{{ quote.visit_fee_clp|clp }}</td></tr>
+      <tr class="subtotal deal-row" data-discount-row{% if not quote.visit_discount_clp %} hidden{% endif %}><td>Descuento por horario en ruta</td><td class="num" data-discount>−{{ quote.visit_discount_clp|clp }}</td></tr>
+      <tr><th>Total</th><th class="num" data-total>{{ quote.total_clp|clp }}</th></tr>
+    </tfoot>
+  </table>
+  {% if quote.missing_prices %}<p class="muted small">Algunos precios los confirma el laboratorio.</p>{% endif %}
+  <p class="muted small">Con {{ order.coverage_label }}. Visita en {{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}.</p>
+  <p class="small"><a href="{% url 'exams' order.public_id %}">Ver detalle o cambiar</a></p>
+</section>
+</aside>
+</div>
 {% endblock %}

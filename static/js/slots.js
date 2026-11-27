@@ -43,3 +43,34 @@ document.querySelectorAll("[data-phone-country]").forEach((select) => {
   select.addEventListener("change", () => { update(); input.focus(); });
   update();
 });
+
+// The side summary (and, on phones, a line under the hours) shows the total for the hour picked, so a
+// discounted hour visibly lowers the price.
+(() => {
+  const summary = document.querySelector("[data-summary]");
+  if (!summary) return;
+  const clp = (n) => "$" + Math.round(n).toLocaleString("es-CL").replace(/,/g, ".");
+  const exams = Number(summary.dataset.exams || 0);
+  const visit = Number(summary.dataset.visit || 0);
+  const row = summary.querySelector("[data-discount-row]");
+  const discountCell = summary.querySelector("[data-discount]");
+  const totalCell = summary.querySelector("[data-total]");
+  document.querySelectorAll("[data-slot-picker]").forEach((form) => {
+    const line = form.querySelector("[data-slot-total]");
+    form.addEventListener("change", (e) => {
+      if (e.target.name !== "slot") return;
+      const discount = Math.min(Number(e.target.dataset.discount || 0), visit);
+      const total = clp(exams + visit - discount);
+      row.hidden = !discount;
+      discountCell.textContent = "−" + clp(discount);
+      if (totalCell.textContent !== total) {
+        totalCell.textContent = total;
+        window.labMotion?.replay(totalCell, "total-changed");
+      }
+      if (line) {
+        line.hidden = false;
+        line.innerHTML = `Total <strong>${total}</strong>` + (discount ? ` <span class="deal-note">con ${clp(discount)} de descuento</span>` : "");
+      }
+    });
+  });
+})();

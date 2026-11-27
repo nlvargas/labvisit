@@ -16,13 +16,14 @@
     <legend class="small strong"><span class="day-name">{{ day.label }}</span><span class="hour-name">Hora</span></legend>
     <div class="choices">
       {% for offer in day.offers %}
-      <label class="choice{% if offer.discount_clp %} deal{% endif %}"><input type="radio" name="slot" value="{{ offer.start.isoformat }}" required{% if booking_form.slot.value == offer.start.isoformat %} checked{% endif %}><span>{{ offer.start|time:"H:i" }}{% if offer.discount_clp %}<small class="deal-tag">{{ offer.discount_clp|clp }} menos</small>{% endif %}</span></label>
+      <label class="choice{% if offer.discount_clp %} deal{% endif %}"><input type="radio" name="slot" value="{{ offer.start.isoformat }}" data-discount="{{ offer.discount_clp|default:0 }}" required{% if booking_form.slot.value == offer.start.isoformat %} checked{% endif %}><span>{{ offer.start|time:"H:i" }}{% if offer.discount_clp %}<small class="deal-tag">{{ offer.discount_clp|clp }} menos</small>{% endif %}</span></label>
       {% endfor %}
     </div>
   </fieldset>
   {% endfor %}
   <p class="muted small">Llegamos dentro de la hora que elijas. Por ejemplo, 09:00 es entre 09:00 y 10:00.</p>
   {% if has_deals %}<p class="muted small">Las horas con descuento calzan con la ruta que ya tenemos ese día.</p>{% endif %}
+  <p class="slot-total" data-slot-total hidden></p>
   <div class="field">
     <label class="small strong" for="{{ booking_form.contact_phone.id_for_label }}">{{ booking_form.contact_phone.label }}</label>
     <div class="phone-field">{{ booking_form.phone_country }}{{ booking_form.contact_phone }}</div>

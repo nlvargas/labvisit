@@ -525,11 +525,19 @@ class VisitReminderTests(TestCase):
         from orders.models import OrderLine
         from whatsapp.visit_reminders import parameters
         exam = Exam.objects.filter(lab=self.lab, fasting_hours__gt=0).first()
+        Exam.objects.filter(pk=exam.pk).update(prep_text="")
+        exam.refresh_from_db()
         order = self.visit(23)
         OrderLine.objects.create(order=order, exam=exam, selected=True, raw_text=exam.name)
         line = parameters(order, self.at(22, 18).date())[2]
         self.assertEqual(line, f"Recuerda el ayuno de {exam.fasting_hours} horas: deja de comer a las "
                                f"{slots.fasting_start(order.slot_start, exam.fasting_hours)}.")
+        urine = Exam.objects.filter(lab=self.lab).exclude(pk=exam.pk).first()
+        Exam.objects.filter(pk=urine.pk).update(prep_text="Trae la primera orina de la mañana")
+        OrderLine.objects.create(order=order, exam=urine, selected=True, raw_text=urine.name)
+        line = parameters(order, self.at(22, 18).date())[2]
+        self.assertTrue(line.endswith(" Trae la primera orina de la mañana."))
+        self.assertNotIn("\n", line)
 
     def test_rebooking_sends_the_reminder_again(self):
         order = self.visit(23)
