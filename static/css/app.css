@@ -357,3 +357,9 @@ a.step:hover { color: var(--ink); }
 .privacy-note li { margin-bottom: 2px; }
 .patient-fields { margin-top: 18px; }
 .patient-fields .field-row .field { margin-top: 6px; }
+.booked-row .booked-slot { min-width: 0; }
+@media (max-width: 560px) {
+  .btn-icon .btn-label { display: none; }
+  .btn-icon { padding: 12px; }
+  .btn-icon svg { width: 20px; height: 20px; }
+}
