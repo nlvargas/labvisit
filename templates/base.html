@@ -26,6 +26,7 @@
   <header class="brandbar"><div class="wrap">
     <a class="brand" href="{% url 'start' %}">
       {% if lab.logo %}<img src="{{ lab.logo.url }}" alt="{{ lab.name }}">
+      {% elif lab.logo_static %}<img src="{% static lab.logo_static %}" alt="{{ lab.name }}">
       {% else %}<span class="brand-name">{{ lab.name }}</span>{% if lab.tagline %}<span class="brand-tagline">{{ lab.tagline }}</span>{% endif %}{% endif %}
     </a>
     {% if lab.whatsapp_url %}<a class="help" href="{{ lab.whatsapp_url }}" target="_blank" rel="noopener"><strong>¿Dudas con tu orden?</strong>Escríbenos por WhatsApp</a>{% endif %}

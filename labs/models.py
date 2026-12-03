@@ -13,6 +13,8 @@ FONTS = {
     "open-sans": ("Open Sans", "Open+Sans:wght@400;600;700"),
     "lato": ("Lato", "Lato:wght@400;700"),
     "nunito": ("Nunito", "Nunito:wght@400;600;700"),
+    "raleway": ("Raleway", "Raleway:wght@400;500;600;700"),
+    "outfit": ("Outfit", "Outfit:wght@400;500;600;700"),
 }
 
 
@@ -60,6 +62,9 @@ class Lab(models.Model):
     font = models.CharField(max_length=20, default="system", choices=[(k, v[0]) for k, v in FONTS.items()])
     corners = models.CharField(max_length=10, default=Corners.ROUNDED, choices=Corners.choices)
     logo = models.ImageField(upload_to="labs/logos/", blank=True, help_text="Shown instead of the name. PNG or SVG with transparent background.")
+    logo_static = models.CharField(
+        max_length=120, blank=True,
+        help_text="A logo shipped with the app, under static/, for example 'labs/beatlab.png'. Used when there is no uploaded logo.")
     tagline = models.CharField(max_length=120, blank=True, help_text="Small line under the name, for example the legal name.")
     address_line = models.CharField(max_length=200, blank=True, help_text="Shown in the footer.")
     website_url = models.URLField(blank=True)
