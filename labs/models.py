@@ -15,6 +15,7 @@ FONTS = {
     "nunito": ("Nunito", "Nunito:wght@400;600;700"),
     "raleway": ("Raleway", "Raleway:wght@400;500;600;700"),
     "outfit": ("Outfit", "Outfit:wght@400;500;600;700"),
+    "jakarta": ("Plus Jakarta Sans", "Plus+Jakarta+Sans:wght@400;500;600;700"),
 }
 
 
