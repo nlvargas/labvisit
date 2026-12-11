@@ -41,6 +41,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "labs.middleware.LabMiddleware",
+    "labs.tracking.TrackDemoVisitsMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -144,6 +145,7 @@ GEMINI_FALLBACK_MODELS = env.list(
 JOBS_BACKEND = env("JOBS_BACKEND", default="sync")
 
 # where patients open a lab's pages; {slug} is the lab subdomain
+INTERNAL_IPS_TRACKING = env.list("INTERNAL_IPS_TRACKING", default=[])
 LAB_URL_TEMPLATE = env("LAB_URL_TEMPLATE", default="https://{slug}.lab.compile.cl")
 
 WHATSAPP_BACKEND = env("WHATSAPP_BACKEND", default="console")

@@ -82,6 +82,8 @@ class Lab(models.Model):
     booking_policy = models.CharField(
         max_length=200, blank=True,
         help_text="Shown under the booking button, e.g. 'Puedes cambiar la hora o cancelar sin costo hasta el día anterior.'")
+    track_visits = models.BooleanField(
+        default=False, help_text="Record page visits and email opens (prospect demos).")
     show_online_payment = models.BooleanField(
         default=False, help_text="Shows a 'Pagar en línea' button after booking. It doesn't charge anything yet.")
 
@@ -237,3 +239,28 @@ class NurseTimeOff(models.Model):
 
     def __str__(self):
         return f"{self.nurse} {self.date}"
+
+
+class DemoEvent(models.Model):
+    class Kind(models.TextChoices):
+        VISIT = "visit", "Visit"
+        EMAIL_OPEN = "email_open", "Email open"
+
+    lab = models.ForeignKey(Lab, on_delete=models.CASCADE, related_name="demo_events")
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    path = models.CharField(max_length=300, blank=True)
+    source = models.CharField(max_length=40, blank=True, help_text="?src= of the link, or the email's tag.")
+    visitor = models.CharField(max_length=32, blank=True, db_index=True, help_text="Random id kept in a cookie.")
+    internal = models.BooleanField(default=False, help_text="Our own browsers, staff users or office IPs.")
+    bot = models.BooleanField(default=False, help_text="Scripts, crawlers and email image proxies.")
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=300, blank=True)
+    device = models.CharField(max_length=10, blank=True)
+    referer = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.lab.slug} {self.kind} {self.created_at:%Y-%m-%d %H:%M}"

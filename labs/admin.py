@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Lab, LabMember, Nurse, NurseSchedule, NurseTimeOff, OpeningHours
+from .models import DemoEvent, Lab, LabMember, Nurse, NurseSchedule, NurseTimeOff, OpeningHours
 
 
 class OpeningHoursInline(admin.TabularInline):
@@ -21,10 +21,10 @@ class LabAdmin(admin.ModelAdmin):
     inlines = [OpeningHoursInline, LabMemberInline]
     fieldsets = [
         (None, {"fields": ["name", "slug", "is_active", "phone", "whatsapp", "whatsapp_phone_number_id"]}),
-        ("Style", {"fields": ["brand_color", "font", "corners", "logo", "tagline", "address_line", "website_url",
+        ("Style", {"fields": ["brand_color", "font", "corners", "logo", "logo_static", "tagline", "address_line", "website_url",
                               "results_url"]}),
         ("Fonasa", {"fields": ["fonasa_level", "fonasa_bonus_from_price"]}),
-        ("Demo", {"fields": ["show_online_payment"]}),
+        ("Demo", {"fields": ["show_online_payment", "track_visits"]}),
         ("Home visits", {"fields": ["latitude", "longitude", "visit_base_fee_clp", "visit_fee_per_km_clp",
                                     "max_visit_km", "booking_days_ahead", "min_notice_hours"]}),
         ("Routing", {"fields": ["service_base_min", "service_per_tube_min", "service_container_min",
@@ -50,3 +50,15 @@ class NurseAdmin(admin.ModelAdmin):
     list_filter = ["lab", "is_active"]
     readonly_fields = ["access_token"]
     inlines = [NurseScheduleInline, NurseTimeOffInline]
+
+
+@admin.register(DemoEvent)
+class DemoEventAdmin(admin.ModelAdmin):
+    list_display = ["created_at", "lab", "kind", "source", "path", "device", "visitor", "internal", "bot", "ip"]
+    list_filter = ["lab", "kind", "internal", "bot", "device", "source"]
+    search_fields = ["visitor", "ip", "user_agent", "referer", "path"]
+    readonly_fields = [f.name for f in DemoEvent._meta.fields]
+    date_hierarchy = "created_at"
+
+    def has_add_permission(self, request):
+        return False

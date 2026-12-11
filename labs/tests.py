@@ -1,4 +1,4 @@
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from .middleware import lab_slug_from_host
 
@@ -50,3 +50,40 @@ class CloneLabTests(TestCase):
         response = self.client.get("/", HTTP_HOST="beatlab.localhost")
         self.assertContains(response, "labs/beatlab.png")
         self.assertContains(response, "family=Raleway")
+
+
+@override_settings(LAB_HOST_SUFFIXES=[".lab.compile.cl", ".localhost"], ALLOWED_HOSTS=["*"])
+class DemoTrackingTests(TestCase):
+    def setUp(self):
+        from labs.models import Lab
+        self.lab = Lab.objects.create(name="Beatlab", slug="beatlab", track_visits=True)
+        Lab.objects.create(name="Biodata", slug="biodata")
+
+    def test_visits_and_email_opens(self):
+        from django.contrib.auth.models import User
+        from labs.models import DemoEvent
+        chrome = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Mobile/15E148"
+        response = self.client.get("/?src=correo", HTTP_HOST="beatlab.lab.compile.cl", HTTP_USER_AGENT=chrome,
+                                   HTTP_X_FORWARDED_FOR="200.1.2.3, 10.0.0.1")
+        event = DemoEvent.objects.get()
+        self.assertEqual((event.kind, event.source, event.device, event.ip, event.internal, event.bot),
+                         ("visit", "correo", "mobile", "200.1.2.3", False, False))
+        self.assertEqual(response.cookies["itn_v"]["domain"], ".lab.compile.cl")
+        self.client.get("/static/x.css", HTTP_HOST="beatlab.lab.compile.cl")
+        self.client.get("/", HTTP_HOST="biodata.lab.compile.cl")
+        self.client.get("/", HTTP_HOST="beatlab.lab.compile.cl", HTTP_SEC_PURPOSE="prefetch")
+        self.assertEqual(DemoEvent.objects.count(), 1)
+
+        pixel = self.client.get("/track/correo.gif", HTTP_HOST="beatlab.lab.compile.cl",
+                                HTTP_USER_AGENT="Mozilla/5.0 (via ggpht.com GoogleImageProxy)")
+        self.assertEqual(pixel["Content-Type"], "image/gif")
+        open_ = DemoEvent.objects.get(kind="email_open")
+        self.assertEqual((open_.source, open_.bot), ("correo", True))
+
+        admin = User.objects.create_superuser("admin", password="x")
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get("/track/internal/", HTTP_HOST="beatlab.lab.compile.cl").cookies["itn_internal"].value, "1")
+        self.client.logout()
+        self.client.cookies["itn_internal"] = "1"
+        self.client.get("/", HTTP_HOST="beatlab.lab.compile.cl", HTTP_USER_AGENT=chrome)
+        self.assertTrue(DemoEvent.objects.filter(kind="visit").first().internal)
