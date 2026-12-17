@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% if request.lab %}{{ request.lab.name }} · {% endif %}Toma de muestras a domicilio{% endblock %}</title>
+  <title>{% block title %}{% if request.lab %}{{ request.lab.name }} · {{ request.lab.vocab.title }}{% else %}Toma de muestras a domicilio{% endif %}{% endblock %}</title>
   {% with lab=request.lab %}
   {% if lab.font_query %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +21,7 @@
   {% block header %}{% with lab=request.lab %}{% if lab %}
   <div class="topbar">{% if lab.results_url %}<div class="wrap">
     <span></span>
-    <a class="tag" href="{{ lab.results_url }}" target="_blank" rel="noopener">Resultado exámenes</a>
+    <a class="tag" href="{{ lab.results_url }}" target="_blank" rel="noopener">{{ lab.vocab.results }}</a>
   </div>{% endif %}</div>
   <header class="brandbar"><div class="wrap">
     <a class="brand" href="{% url 'start' %}">
@@ -29,7 +29,7 @@
       {% elif lab.logo_static %}<img src="{% static lab.logo_static %}" alt="{{ lab.name }}">
       {% else %}<span class="brand-name">{{ lab.name }}</span>{% if lab.tagline %}<span class="brand-tagline">{{ lab.tagline }}</span>{% endif %}{% endif %}
     </a>
-    {% if lab.whatsapp_url %}<a class="help" href="{{ lab.whatsapp_url }}" target="_blank" rel="noopener"><strong>¿Dudas con tu orden?</strong>Escríbenos por WhatsApp</a>{% endif %}
+    {% if lab.whatsapp_url %}<a class="help" href="{{ lab.whatsapp_url }}" target="_blank" rel="noopener"><strong>{% if lab.vocab.document %}¿Dudas con tu orden?{% else %}¿Tienes dudas?{% endif %}</strong>Escríbenos por WhatsApp</a>{% endif %}
   </div></header>
   {% endif %}{% endwith %}{% endblock %}
   {% block hero %}{% endblock %}

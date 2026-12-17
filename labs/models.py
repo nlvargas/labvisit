@@ -3,6 +3,9 @@ import secrets
 from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils.functional import cached_property
+
+from .vocab import vocab
 
 
 FONTS = {
@@ -23,6 +26,12 @@ class Lab(models.Model):
     class Corners(models.TextChoices):
         ROUNDED = "rounded", "Redondeadas"
         SQUARE = "square", "Rectas"
+
+    class Business(models.TextChoices):
+        LAB = "lab", "Laboratorio clínico"
+        VET = "vet", "Veterinaria"
+        PHYSIO = "physio", "Kinesiología"
+
     name = models.CharField(max_length=120)
     slug = models.SlugField(unique=True, help_text="The lab's subdomain, for example 'biodata'.")
     phone = models.CharField(max_length=40, blank=True)
@@ -31,6 +40,11 @@ class Lab(models.Model):
         max_length=40, blank=True, db_index=True, help_text="Phone number ID from the WhatsApp Cloud API."
     )
     is_active = models.BooleanField(default=True)
+    business = models.CharField(max_length=10, choices=Business.choices, default=Business.LAB,
+                                help_text="Sets the words the booking pages and the WhatsApp bot use.")
+    home_visits = models.BooleanField(
+        default=True, help_text="Visits at the patient's address, with routes and a visit fee. Off: patients "
+                                "come to the center and no address is asked.")
     latitude = models.FloatField(null=True, blank=True, help_text="Where home visits start from.")
     longitude = models.FloatField(null=True, blank=True)
     visit_base_fee_clp = models.PositiveIntegerField(default=18000)
@@ -106,6 +120,23 @@ class Lab(models.Model):
 
     def __str__(self):
         return self.name
+
+    @cached_property
+    def vocab(self):
+        return vocab(self.business, self.home_visits)
+
+    @cached_property
+    def single_coverage(self):
+        """The only active coverage, when there is just one: then the patient isn't asked for it."""
+        coverages = list(self.coverages.filter(active=True)[:2])
+        return coverages[0] if len(coverages) == 1 else None
+
+    @property
+    def details_title(self):
+        parts = [] if self.single_coverage else ["Previsión"]
+        if self.home_visits:
+            parts.append("dirección")
+        return " y ".join(parts).capitalize() if parts else "Tus datos"
 
     @property
     def font_family(self):

@@ -3,13 +3,13 @@
   {% if quote %}
   <table class="quote">
     <tfoot>
-      <tr class="subtotal"><td data-exams-label>{% with n=quote.lines|length %}{% if n == 1 %}1 examen{% else %}{{ n }} exámenes{% endif %}{% endwith %}</td><td class="num" data-exams-total>{{ quote.exams_clp|clp }}</td></tr>
-      <tr class="subtotal"><td>Visita a domicilio{% if order.distance_km is not None %} ({{ order.distance_km|floatformat:1 }} km){% endif %}</td><td class="num">{{ quote.visit_fee_clp|clp }}</td></tr>
+      <tr class="subtotal"><td data-exams-label>{% with n=quote.lines|length %}{% if n == 1 %}1 {{ order.lab.vocab.item }}{% else %}{{ n }} {{ order.lab.vocab.items }}{% endif %}{% endwith %}</td><td class="num" data-exams-total>{{ quote.exams_clp|clp }}</td></tr>
+      {% if order.lab.home_visits %}<tr class="subtotal"><td>Visita a domicilio{% if order.distance_km is not None %} ({{ order.distance_km|floatformat:1 }} km){% endif %}</td><td class="num">{{ quote.visit_fee_clp|clp }}</td></tr>{% endif %}
       {% if quote.visit_discount_clp %}<tr class="subtotal"><td>Descuento por horario en ruta</td><td class="num">−{{ quote.visit_discount_clp|clp }}</td></tr>{% endif %}
       <tr><th>Total</th><th class="num">{{ quote.total_clp|clp }}</th></tr>
     </tfoot>
   </table>
-  {% if quote.missing_prices %}<p class="muted small">Algunos precios los confirma el laboratorio.</p>{% endif %}
+  {% if quote.missing_prices %}<p class="muted small">Algunos precios los confirma {{ order.lab.name }}.</p>{% endif %}
   {% if quote.fonasa_bonus_clp %}<p class="muted small">Precios con el bono Fonasa ya descontado: Fonasa cubre {{ quote.fonasa_bonus_clp|clp }} de estos exámenes.</p>
   {% elif order.coverage.kind == "fonasa" and order.lab.fonasa_level %}<p class="muted small">Precios con bono Fonasa de libre elección, nivel {{ order.lab.fonasa_level }}. Es lo que pagas tú y Fonasa paga el resto.</p>{% endif %}
   {% endif %}
@@ -17,6 +17,6 @@
     <a class="btn primary" href="{% url 'schedule' order.public_id %}">Elegir horario</a>
   {% else %}
     <button class="btn primary" disabled>Elegir horario</button>
-    <p class="muted small center">Marca al menos un examen para continuar.</p>
+    <p class="muted small center">Marca al menos un {{ order.lab.vocab.item }} para continuar.</p>
   {% endif %}
 </div>

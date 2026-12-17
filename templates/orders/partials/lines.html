@@ -1,6 +1,6 @@
 <div id="lines">
-{% load money %}{% if to_review %}<p class="review-note">{% if to_review == 1 %}<strong>Revisa el primer examen:</strong> no estamos seguros de haberlo leído bien.{% else %}<strong>Revisa los primeros {{ to_review }}:</strong> no estamos seguros de haberlos leído bien.{% endif %}</p>{% endif %}
-{% if lines %}<p class="lines-hint small muted">Puedes desmarcar los exámenes que no vas a hacerte ahora. <span class="count">{{ selected_count }} de {{ exam_count }} seleccionado{{ selected_count|pluralize }}</span></p>{% endif %}
+{% load money %}{% if to_review %}<p class="review-note">{% if to_review == 1 %}<strong>Revisa el primer {{ order.lab.vocab.item }}:</strong> no estamos seguros de haberlo leído bien.{% else %}<strong>Revisa los primeros {{ to_review }}:</strong> no estamos seguros de haberlos leído bien.{% endif %}</p>{% endif %}
+{% if lines %}<p class="lines-hint small muted">Puedes desmarcar los {{ order.lab.vocab.items }} que no necesitas ahora. <span class="count">{{ selected_count }} de {{ exam_count }} seleccionado{{ selected_count|pluralize }}</span></p>{% endif %}
 <ul class="lines">
   {% for line in lines %}
     {% if line.exam %}
@@ -12,8 +12,8 @@
           {% if order.coverage %}<span class="line-price">{% if line.price_clp is not None %}{{ line.price_clp|clp }}{% else %}A confirmar{% endif %}</span>{% endif %}
           <span class="action">{% if line.selected %}Quitar{% elif line.needs_confirmation %}Sí, es este{% else %}Incluir{% endif %}</span>
         </button>
-        {% if line.needs_confirmation %}<span class="source">«{{ line.raw_text }}» ¿es este examen? Márcalo si corresponde.</span>
-        {% elif not line.selected %}<span class="source">No se incluye en esta visita.</span>
+        {% if line.needs_confirmation %}<span class="source">«{{ line.raw_text }}» ¿es este {{ order.lab.vocab.item }}? Márcalo si corresponde.</span>
+        {% elif not line.selected %}<span class="source">No se incluye en esta reserva.</span>
         {% elif line.show_source and line.origin == "inferred" %}<span class="source">leído como «{{ line.raw_text }}»</span>{% endif %}
         {% if line.needs_confirmation and line.suggestions|length > 1 %}
           <div class="suggest">
@@ -31,7 +31,7 @@
       </li>
     {% endif %}
   {% empty %}
-    <li class="line empty muted">Aún no hay exámenes. Búscalos abajo.</li>
+    <li class="line empty muted">Aún no hay {{ order.lab.vocab.items }}. Búscalos abajo.</li>
   {% endfor %}
 </ul>
 </div>

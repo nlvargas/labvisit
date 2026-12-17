@@ -104,7 +104,7 @@ def prefill_details(order):
         if current.coverage_id is None and previous.coverage and previous.coverage.active:
             current.coverage, current.isapre = previous.coverage, previous.isapre
             fields += ["coverage", "isapre"]
-        if not current.address and previous.address:
+        if order.lab.home_visits and not current.address and previous.address:
             fee = visit_fee(order.lab, previous.distance_km)
             if fee is not None:
                 for name in ADDRESS_FIELDS:

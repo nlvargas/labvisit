@@ -20,7 +20,8 @@ class LabAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ["name"]}
     inlines = [OpeningHoursInline, LabMemberInline]
     fieldsets = [
-        (None, {"fields": ["name", "slug", "is_active", "phone", "whatsapp", "whatsapp_phone_number_id"]}),
+        (None, {"fields": ["name", "slug", "is_active", "business", "home_visits", "phone", "whatsapp",
+                           "whatsapp_phone_number_id"]}),
         ("Style", {"fields": ["brand_color", "font", "corners", "logo", "logo_static", "tagline", "address_line", "website_url",
                               "results_url"]}),
         ("Fonasa", {"fields": ["fonasa_level", "fonasa_bonus_from_price"]}),

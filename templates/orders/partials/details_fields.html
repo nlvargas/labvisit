@@ -1,3 +1,3 @@
-{% include "orders/partials/coverage_field.html" %}
-{% include "orders/partials/address_fields.html" %}
-{% include "orders/partials/phone_field.html" with hint="Por WhatsApp te confirmamos la reserva y te recordamos la visita." %}
+{% if not order.lab.single_coverage %}{% include "orders/partials/coverage_field.html" %}{% endif %}
+{% if order.lab.home_visits %}{% include "orders/partials/address_fields.html" %}{% endif %}
+{% include "orders/partials/phone_field.html" with hint="Por WhatsApp te confirmamos la reserva y te recordamos tu hora." %}

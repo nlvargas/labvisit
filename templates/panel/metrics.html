@@ -15,7 +15,7 @@
   </nav>
 </div>
 
-<section class="card">
+{% if lab.home_visits %}<section class="card">
   <h2>Rutas</h2>
   <div class="tiles">
     <div class="tile"><strong>{{ m.visits }}</strong><span>visitas{% if m.completed %}, {{ m.completed }} realizada{{ m.completed|pluralize }}{% endif %}</span></div>
@@ -37,7 +37,7 @@
   {% else %}
   <p class="muted small">Todavía no hay visitas marcadas desde los links de ruta. Cuando usen los botones "Llegué" y "Lista" de su link de ruta, aquí aparece la puntualidad y el tiempo real de cada atención.</p>
   {% endif %}
-</section>
+</section>{% endif %}
 
 <section class="card">
   <h2>Reservas</h2>

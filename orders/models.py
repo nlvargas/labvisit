@@ -84,11 +84,13 @@ class Order(models.Model):
 
     @property
     def has_details(self):
-        return self.coverage_id is not None and bool(self.address) and self.visit_fee_clp is not None
+        if self.coverage_id is None or self.visit_fee_clp is None:
+            return False
+        return bool(self.address) or not self.lab.home_visits
 
     @property
     def out_of_range(self):
-        return bool(self.address) and self.visit_fee_clp is None
+        return self.lab.home_visits and bool(self.address) and self.visit_fee_clp is None
 
     @property
     def coverage_label(self):

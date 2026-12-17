@@ -1,0 +1,1 @@
+{% if not order.lab.single_coverage %}Con {{ order.coverage_label }}. {% endif %}{% if order.lab.home_visits %}Visita en {{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}.{% elif order.lab.address_line %}En {{ order.lab.address_line }}.{% else %}En {{ order.lab.name }}.{% endif %}

@@ -154,6 +154,8 @@ def book(order, start, now=None):
         order.save(update_fields=["slot_start", "booked_at", "visit_status", "visit_discount_clp", "service_minutes",
                                   "visit_reminder_sent_at"])
         day = timezone.localdate(start)
+        if not lab.home_visits:
+            return True
         planner.replan(lab, day, planner.RoutePlan.Trigger.BOOKING, now=now)
         if previous and timezone.localdate(previous) != day:
             planner.replan(lab, timezone.localdate(previous), planner.RoutePlan.Trigger.BOOKING, now=now)

@@ -622,3 +622,48 @@ class WebNotifyTests(TestCase):
         message = self.client_wa.sent[-1]
         self.assertEqual(message["name"], "reserva_confirmada")
         self.assertEqual(len(message["parameters"]), 4)
+
+
+
+@override_settings(MEDIA_ROOT=MEDIA, READER_PROVIDER="fake", JOBS_BACKEND="sync", LAB_URL_TEMPLATE="https://{slug}.lab.test")
+class CenterModeFlowTests(TestCase):
+    """Without home visits the bot never asks for a location and quotes without a visit fee."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        Lab.objects.filter(slug="biodata").update(home_visits=False, business=Lab.Business.PHYSIO,
+                                                  address_line="Av. Providencia 1234")
+
+    def setUp(self):
+        self.lab = Lab.objects.get(slug="biodata")
+        self.client_wa = ConsoleClient(output=lambda *_: None)
+        self.count = 0
+
+    def send(self, kind, **fields):
+        self.count += 1
+        incoming = Incoming(phone_number_id="", phone="56911112222", wa_id=f"m{self.count}", kind=kind, **fields)
+        before = len(self.client_wa.sent)
+        handle_incoming(incoming, client=self.client_wa, lab=self.lab)
+        return self.client_wa.sent[before:]
+
+    def test_booking_without_location(self):
+        greeting = self.send("text", text="hola")
+        self.assertIn("kinesiología", greeting[0]["body"])
+        self.client_wa.media["img1"] = (b"fake-image", "image/jpeg")
+        self.send("image", media_id="img1", mime_type="image/jpeg")
+        self.send("reply", reply_id="exams_ok")
+        fonasa = Coverage.objects.get(lab=self.lab, kind="fonasa")
+        replies = self.send("reply", reply_id=f"cov_{fonasa.pk}")
+        self.assertNotIn("location_request", [r["kind"] for r in replies])
+        quote = next(r["body"] for r in replies if r["kind"] == "text" and "cotización" in r["body"])
+        self.assertNotIn("Visita a domicilio", quote)
+        self.assertEqual(replies[-1]["kind"], "list")
+        self.assertIn("tu hora", replies[-1]["body"])
+        slot_list = self.send("reply", reply_id=replies[-1]["rows"][0][0])[-1]
+        self.assertIn("Te esperamos en Av. Providencia 1234", slot_list["body"])
+        done = self.send("reply", reply_id=slot_list["rows"][0][0])[-1]
+        self.assertIn("tu hora quedó reservada", done["body"])
+        order = Conversation.objects.get(lab=self.lab, phone="56911112222").order
+        self.assertEqual(order.visit_fee_clp, 0)
+        self.assertTrue(order.is_booked)

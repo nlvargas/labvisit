@@ -25,8 +25,8 @@
   <p class="slot-total" data-slot-total hidden></p>
   {% if booking_form.ask_patient %}
   <fieldset class="field patient-fields">
-    <legend class="small strong">Datos del paciente</legend>
-    <p class="muted small">{% if order.file %}No pudimos leerlos bien en la orden. {% endif %}El laboratorio los necesita para registrar tus exámenes.</p>
+    <legend class="small strong">{{ order.lab.vocab.patient_data }}</legend>
+    <p class="muted small">{% if order.file %}No pudimos leerlos bien en la orden. {% endif %}{{ order.lab.name }} los necesita para registrar tu reserva.</p>
     <div class="field-row">
       <label class="field"><span class="small strong">{{ booking_form.patient_name.label }}</span>{{ booking_form.patient_name }}{% if booking_form.patient_name.errors %}<span class="error small">{{ booking_form.patient_name.errors.0 }}</span>{% endif %}</label>
       <label class="field"><span class="small strong">{{ booking_form.patient_rut.label }}</span>{{ booking_form.patient_rut }}{% if booking_form.patient_rut.errors %}<span class="error small">{{ booking_form.patient_rut.errors.0 }}</span>{% endif %}</label>
@@ -34,14 +34,14 @@
   </fieldset>
   {% endif %}
   {% if booking_form.ask_phone %}
-  {% include "orders/partials/phone_field.html" with form=booking_form hint="Por WhatsApp te confirmamos la reserva y te recordamos la visita." %}
+  {% include "orders/partials/phone_field.html" with form=booking_form hint="Por WhatsApp te confirmamos la reserva y te recordamos tu hora." %}
   {% else %}
   <p class="muted small confirm-to">Te confirmamos por WhatsApp al {{ order.contact_phone }}. <a href="{% url 'order' order.public_id %}">Cambiar</a></p>
   {% endif %}
-  <button class="btn primary" type="submit" data-submit>Reservar visita</button>
+  <button class="btn primary" type="submit" data-submit>Reservar {{ order.lab.vocab.visit }}</button>
   {% if order.lab.booking_policy %}<p class="muted small center policy">{{ order.lab.booking_policy }}</p>{% endif %}
 </form>
 <script src="{% static 'js/slots.js' %}" defer></script>
 {% else %}
-<p class="muted">No quedan horas disponibles en los próximos días. El laboratorio te contactará para coordinar.</p>
+<p class="muted">No quedan horas disponibles en los próximos días. {{ order.lab.name }} te contactará para coordinar.</p>
 {% endif %}

@@ -24,14 +24,17 @@ if (form) {
     const reading = document.querySelector("[data-reading-state]")?.dataset.readingState !== "done";
     const isapreSelect = form.querySelector("select[name=isapre]");
     const needsIsapre = isapreSelect && !isapreSelect.closest("[data-isapre-field]").hidden;
-    const coverage = form.querySelector("input[name=coverage]:checked") && (!needsIsapre || isapreSelect.value);
-    const address = form.querySelector("input[name=address]")?.value.trim();
+    // Centers with a single coverage, or without home visits, don't show those fields.
+    const asksCoverage = Boolean(form.querySelector("input[name=coverage]"));
+    const coverage = !asksCoverage || (form.querySelector("input[name=coverage]:checked") && (!needsIsapre || isapreSelect.value));
+    const addressInput = form.querySelector("input[name=address]");
+    const address = !addressInput || addressInput.value.trim();
     const outOfRange = form.querySelector("[data-out-of-range]");
     const phoneInput = form.querySelector("input[name=contact_phone]");
     const phone = !phoneInput || phoneInput.value.replace(/\D/g, "").length >= 8;
     const ready = !reading && coverage && address && phone && !outOfRange;
     button.disabled = !ready;
-    if (!coverage || !address) hint.textContent = "Completa tu sistema previsional y dirección para continuar.";
+    if (!coverage || !address) hint.textContent = addressInput ? "Completa tu sistema previsional y dirección para continuar." : "Elige tu sistema previsional para continuar.";
     else if (!phone) hint.textContent = "Déjanos tu teléfono para continuar.";
     else if (outOfRange) hint.textContent = "Elige una dirección dentro de la zona de cobertura.";
     else if (reading) hint.textContent = "Estamos terminando de leer tu orden…";

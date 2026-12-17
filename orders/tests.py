@@ -771,3 +771,69 @@ class FillDemoVisitsTests(TestCase):
         demo.filter(pk=demo.first().pk).update(slot_start=timezone.now() - timedelta(days=2))
         call_command("fill_demo_visits", stdout=io.StringIO())
         self.assertEqual(demo.count(), first - 1)
+
+
+@override_settings(MEDIA_ROOT=MEDIA, READER_PROVIDER="fake", JOBS_BACKEND="sync")
+class CenterModeTests(TestCase):
+    """Businesses where the patient comes to the center: no address, no visit fee, no routes."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        cls.lab = Lab.objects.get(slug="biodata")
+        Lab.objects.filter(pk=cls.lab.pk).update(home_visits=False, business=Lab.Business.PHYSIO,
+                                                 address_line="Av. Providencia 1234")
+
+    def test_web_booking_without_address(self):
+        page = self.client.get(reverse("start"))
+        self.assertContains(page, "Reserva tu hora")
+        self.assertContains(page, "Sube tu orden médica")
+        self.assertNotContains(page, "Te visitamos en tu casa")
+        self.client.post(reverse("start_manual"))
+        order = Order.objects.get()
+        details = self.client.get(reverse("order", args=[order.public_id]))
+        self.assertNotContains(details, 'name="address"')
+        self.assertContains(details, "Previsión")
+        self.assertContains(details, "¿Qué servicios te pidieron?")
+        fonasa = Coverage.objects.get(lab=self.lab, kind="fonasa")
+        response = self.client.post(reverse("order_details", args=[order.public_id]),
+                                    {"coverage": fonasa.pk, "phone_country": "56", "contact_phone": "12345678"})
+        self.assertRedirects(response, reverse("exams", args=[order.public_id]))
+        order.refresh_from_db()
+        self.assertEqual(order.visit_fee_clp, 0)
+        self.assertTrue(order.has_details)
+        services.add_exam(order, Exam.objects.filter(lab=self.lab).first())
+        exams = self.client.get(reverse("exams", args=[order.public_id]))
+        self.assertContains(exams, "Revisa tus servicios")
+        self.assertNotContains(exams, "Visita a domicilio")
+        self.assertContains(exams, "En Av. Providencia 1234.")
+        schedule = self.client.get(reverse("schedule", args=[order.public_id]))
+        self.assertContains(schedule, "Reservar hora")
+        start = slots.available_slots(self.lab, exclude_order=order, order=order)[0].offers[0].start
+        response = self.client.post(reverse("book", args=[order.public_id]),
+                                    {"slot": start.isoformat(), "patient_name": "Ana Rojas",
+                                     "patient_rut": "11.111.111-1"})
+        self.assertEqual(response.status_code, 302)
+        booked = self.client.get(reverse("schedule", args=[order.public_id]))
+        self.assertContains(booked, "Hora reservada")
+        self.assertContains(booked, "Te esperamos en <strong>Av. Providencia 1234</strong>")
+        self.assertNotContains(booked, "Visita a domicilio")
+        ics = self.client.get(reverse("calendar_event", args=[order.public_id])).content.decode()
+        self.assertIn("LOCATION:Av. Providencia 1234", ics)
+
+    def test_vet_with_one_price_list_skips_coverage_and_upload(self):
+        Lab.objects.filter(pk=self.lab.pk).update(business=Lab.Business.VET)
+        Coverage.objects.filter(lab=self.lab).exclude(kind="fonasa").update(active=False)
+        page = self.client.get(reverse("start"))
+        self.assertContains(page, "Elegir servicios")
+        self.assertNotContains(page, 'type="file"')
+        self.client.post(reverse("start_manual"))
+        order = Order.objects.get()
+        details = self.client.get(reverse("order", args=[order.public_id]))
+        self.assertNotContains(details, 'name="coverage"')
+        self.assertContains(details, "Tus datos")
+        response = self.client.post(reverse("order_details", args=[order.public_id]),
+                                    {"phone_country": "56", "contact_phone": "12345678"})
+        self.assertRedirects(response, reverse("exams", args=[order.public_id]))
+        order.refresh_from_db()
+        self.assertEqual(order.coverage.kind, "fonasa")

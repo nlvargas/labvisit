@@ -2,15 +2,26 @@
 {% load static %}
 {% block hero %}
 <section class="hero"><div class="wrap">
-  <h1>Toma de muestras a domicilio</h1>
-  <p>Sube tu orden médica, revisa el precio y elige la hora. Te visitamos en tu casa.</p>
+  {% with lab=request.lab %}<h1>{{ lab.vocab.title }}</h1>
+  <p>{% if lab.vocab.document %}Sube tu {{ lab.vocab.document }}{% else %}Elige los {{ lab.vocab.items }}{% endif %}, revisa el precio y elige la hora.{% if lab.home_visits %} Te visitamos en tu casa.{% endif %}</p>{% endwith %}
 </div></section>
 {% endblock %}
 {% block content %}
 {% include "orders/partials/steps.html" with current=1 %}
+{% with v=request.lab.vocab %}
+{% if not v.document %}
+<section class="card">
+  <h2>¿Qué necesitas?</h2>
+  <p class="muted">Busca los {{ v.items }}, revisa el precio y elige tu hora en {{ request.lab.name }}.</p>
+  <form method="post" action="{% url 'start_manual' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn primary">Elegir {{ v.items }}</button>
+  </form>
+</section>
+{% else %}
 <section class="card">
   <h2>Sube tu orden médica</h2>
-  <p class="muted">Una foto o PDF de la orden. Leemos los exámenes y te mostramos el precio.</p>
+  <p class="muted">Una foto o PDF de la orden. Leemos los {{ v.items }} y te mostramos el precio.</p>
 
   <form method="post" enctype="multipart/form-data" class="upload" data-start-upload="{% url 'start_upload' %}">
     {% csrf_token %}
@@ -33,8 +44,8 @@
       <strong>Tu orden queda protegida</strong>
       <ul>
         <li>Se envía cifrada y se guarda en un almacenamiento privado, sin acceso público.</li>
-        <li>Usamos tus datos solo para cotizar y agendar tu toma de muestras.</li>
-        <li>Borramos la foto de tu orden {{ file_days_after_visit }} días después de tu visita, o a los {{ retention_days }} días si no reservas.</li>
+        <li>Usamos tus datos solo para cotizar y agendar tu {% if request.lab.home_visits %}{{ v.service }}{% else %}hora{% endif %}.</li>
+        <li>Borramos la foto de tu orden {{ file_days_after_visit }} días después de tu {{ v.visit }}, o a los {{ retention_days }} días si no reservas.</li>
       </ul>
       <a class="small" href="https://compile.cl/privacidad" target="_blank" rel="noopener">Política de privacidad</a>
     </div>
@@ -43,8 +54,9 @@
 
 <form method="post" action="{% url 'start_manual' %}" class="alt">
   {% csrf_token %}
-  <button type="submit" class="link">No tengo la orden a mano, quiero elegir los exámenes</button>
+  <button type="submit" class="link">No tengo la orden a mano, quiero elegir los {{ v.items }}</button>
 </form>
+{% endif %}{% endwith %}
 <script src="{% static 'js/upload-store.js' %}" defer></script>
 <script src="{% static 'js/upload.js' %}" defer></script>
 {% endblock %}

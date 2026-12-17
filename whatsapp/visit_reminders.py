@@ -61,8 +61,11 @@ def parameters(order, today):
     when = f"{slots.day_phrase(local.date(), today)}, entre {local:%H:%M} y {local + slots.SLOT:%H:%M}"
     prep = merge_prep(list(order.selected_exams()))
     fasting = slots.fasting_start(order.slot_start, prep.fasting_hours)
+    lab = order.lab
     prep_text = (f"Recuerda el ayuno de {prep.fasting_hours} horas: deja de comer a las {fasting}." if fasting
-                 else "No necesitas ayuno.")
+                 else "No necesitas ayuno." if lab.business == "lab"
+                 else f"Te esperamos en {lab.address_line}." if not lab.home_visits and lab.address_line
+                 else "Te esperamos.")
     # The rest of the preparation (urine sample, etc.) rides in the same variable: Meta variables can't hold
     # line breaks, so it's one sentence after another.
     extra = " ".join(text.strip().rstrip(".") + "." for text in prep.instructions if text.strip())

@@ -65,11 +65,11 @@ def agenda(request):
     by_day = {day: [] for day in days}
     for order in booked:
         by_day[timezone.localdate(order.slot_start)].append(order)
-    unbooked = _with_totals(list(
-        Order.objects.filter(lab=lab, slot_start__isnull=True, coverage__isnull=False, visit_fee_clp__isnull=False,
-                             created_at__gte=timezone.now() - timedelta(days=14))
-        .exclude(address="").select_related("coverage")[:50]
-    ))
+    quotes = Order.objects.filter(lab=lab, slot_start__isnull=True, coverage__isnull=False, visit_fee_clp__isnull=False,
+                                  created_at__gte=timezone.now() - timedelta(days=14))
+    if lab.home_visits:
+        quotes = quotes.exclude(address="")
+    unbooked = _with_totals(list(quotes.select_related("coverage")[:50]))
     return render(request, "panel/agenda.html", {
         "lab": lab,
         "days": [{"date": day, "label": slots.day_label(day, today), "orders": by_day[day], "is_today": day == today,
@@ -148,7 +148,7 @@ def order_action(request, public_id, action):
     status, message = ACTIONS[action]
     order.visit_status = status
     order.save(update_fields=["visit_status"])
-    if action in ("cancel", "reopen"):
+    if action in ("cancel", "reopen") and order.lab.home_visits:
         planner.replan(order.lab, timezone.localdate(order.slot_start), planner.RoutePlan.Trigger.PANEL)
     logger.info("Panel: %s set order %s to %s", request.user.pk, order.public_id, status)
     messages.success(request, message)

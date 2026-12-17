@@ -14,14 +14,18 @@ def visit_ics(order, prep):
     start = order.slot_start.astimezone(dt_timezone.utc)
     end = start + SLOT
     fmt = "%Y%m%dT%H%M%SZ"
-    lines_text = [f"Toma de muestras a domicilio de {order.lab.name}.", f"Dirección: {order.address}"]
+    lab = order.lab
+    title = f"{lab.vocab.service.capitalize()}{' a domicilio' if lab.home_visits else ''} · {lab.name}"
+    place = order.address if lab.home_visits else lab.address_line
+    lines_text = [f"{title}."] + ([f"Dirección: {place}"] if place else [])
     if prep.fasting_hours:
         lines_text.append(f"Ayuno de {prep.fasting_hours} horas. Puedes tomar agua.")
     lines_text += prep.instructions
     alarms = []
     if prep.fasting_hours:
-        alarms.append((prep.fasting_hours * 60, f"Desde ahora no comas: ayuno de {prep.fasting_hours} horas para tus exámenes"))
-    alarms.append((60, f"En una hora llegamos a tomar tu muestra ({order.lab.name})"))
+        alarms.append((prep.fasting_hours * 60, f"Desde ahora no comas: ayuno de {prep.fasting_hours} horas"))
+    alarms.append((60, f"En una hora llegamos a tomar tu muestra ({lab.name})" if lab.home_visits
+                   else f"En una hora es tu hora en {lab.name}"))
     body = [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//labvisit//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
         "BEGIN:VEVENT",
@@ -29,8 +33,8 @@ def visit_ics(order, prep):
         f"DTSTAMP:{timezone.now().astimezone(dt_timezone.utc).strftime(fmt)}",
         f"DTSTART:{start.strftime(fmt)}",
         f"DTEND:{end.strftime(fmt)}",
-        f"SUMMARY:{_escape('Toma de muestras a domicilio · ' + order.lab.name)}",
-        f"LOCATION:{_escape(order.address)}",
+        f"SUMMARY:{_escape(title)}",
+        f"LOCATION:{_escape(place)}",
         f"DESCRIPTION:{_escape(chr(10).join(lines_text))}",
     ]
     for minutes, text in alarms:

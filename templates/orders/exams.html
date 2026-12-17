@@ -8,25 +8,25 @@
 <div class="checkout-main">
 <section class="card">
   <div class="exams-head">
-    <h1>Revisa tus exámenes</h1>
+    <h1>Revisa tus {{ order.lab.vocab.items }}</h1>
     {% if order.file %}{% if "image" in order.content_type %}<a class="order-thumb" href="{% url 'order_file' order.public_id %}" target="_blank" rel="noopener" data-lightbox aria-label="Ver la foto de tu orden"><img src="{% url 'order_file' order.public_id %}" alt="Tu orden médica"><span>Ver orden</span></a>
     {% else %}<a class="order-pdf small" href="{% url 'order_file' order.public_id %}" target="_blank" rel="noopener">Ver tu orden (PDF)</a>{% endif %}{% endif %}
   </div>
   {% if order.is_reading %}
     <p class="notice">Aún estamos leyendo tu orden. <a href="">Actualizar</a></p>
   {% elif order.status == "failed" %}
-    <p class="notice">No pudimos leer tu orden. Busca abajo los exámenes que necesitas.</p>
+    <p class="notice">No pudimos leer tu orden. Busca abajo los {{ order.lab.vocab.items }} que necesitas.</p>
   {% elif order.error == "not_medical_order" %}
-    <p class="notice">El archivo no parece una orden médica. Busca abajo los exámenes que necesitas.</p>
+    <p class="notice">El archivo no parece una orden médica. Busca abajo los {{ order.lab.vocab.items }} que necesitas.</p>
   {% elif order.file %}
     <p class="muted">Los leímos de tu orden. Compáralos con el papel y corrige lo que haga falta.</p>
   {% else %}
-    <p class="muted">Busca y agrega los exámenes que te pidieron.</p>
+    <p class="muted">Busca y agrega los {{ order.lab.vocab.items }} que necesitas.</p>
   {% endif %}
 
   {% if order.patient_name or order.patient_rut or order.doctor_name %}
   <dl class="order-meta">
-    {% if order.patient_name %}<div><dt>Paciente</dt><dd>{{ order.patient_name }}</dd></div>{% endif %}
+    {% if order.patient_name %}<div><dt>{{ order.lab.vocab.patient_cap }}</dt><dd>{{ order.patient_name }}</dd></div>{% endif %}
     {% if order.patient_rut %}<div><dt>RUT</dt><dd>{{ order.patient_rut }}{% if not order.patient_rut_valid %} <span class="warn small">revísalo, no parece válido</span>{% endif %}</dd></div>{% endif %}
     {% if order.doctor_name %}<div><dt>Médico</dt><dd>{{ order.doctor_name }}</dd></div>{% endif %}
     {% if order.order_date %}<div><dt>Fecha de la orden</dt><dd>{{ order.order_date }}</dd></div>{% endif %}
@@ -43,7 +43,7 @@
 <section class="card">
   <h2>Tu reserva</h2>
   {% include "orders/partials/price.html" %}
-  <p class="muted small">Con {{ order.coverage_label }}. Visita en {{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}. <a href="{% url 'order' order.public_id %}">Cambiar</a></p>
+  <p class="muted small">{% include "orders/partials/where.html" %} <a href="{% url 'order' order.public_id %}">Cambiar</a></p>
 </section>
 </aside>
 </div>

@@ -12,14 +12,14 @@
     <h1>Cotización del {{ order.created_at|date:"j \d\e F" }}</h1>
   {% endif %}
   <dl class="facts">
-    <dt>Paciente</dt><dd>{{ order.patient_name|default:"Sin nombre" }}{% if order.patient_rut %} · {{ order.patient_rut }}{% if not order.patient_rut_valid %} <span class="small error">(RUT no válido)</span>{% endif %}{% endif %}</dd>
+    <dt>{{ order.lab.vocab.patient_cap }}</dt><dd>{{ order.patient_name|default:"Sin nombre" }}{% if order.patient_rut %} · {{ order.patient_rut }}{% if not order.patient_rut_valid %} <span class="small error">(RUT no válido)</span>{% endif %}{% endif %}</dd>
     <dt>Teléfono</dt><dd>{% if order.contact_phone %}<a href="tel:{{ order.contact_phone }}">{{ order.contact_phone }}</a>{% if whatsapp_url %} · <a href="{{ whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}{% else %}Sin teléfono{% endif %}</dd>
-    <dt>Dirección</dt><dd>{{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}{% if order.address_notes %}<br><span class="small muted">{{ order.address_notes }}</span>{% endif %}{% if maps_url %}<br><a class="small" href="{{ maps_url }}" target="_blank" rel="noopener">Abrir en Google Maps</a>{% endif %}</dd>
+    {% if order.lab.home_visits %}<dt>Dirección</dt><dd>{{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}{% if order.address_notes %}<br><span class="small muted">{{ order.address_notes }}</span>{% endif %}{% if maps_url %}<br><a class="small" href="{{ maps_url }}" target="_blank" rel="noopener">Abrir en Google Maps</a>{% endif %}</dd>{% endif %}
     <dt>Previsión</dt><dd>{{ order.coverage_label|default:"Sin elegir" }}</dd>
     {% if order.doctor_name %}<dt>Médico</dt><dd>{{ order.doctor_name }}{% if order.doctor_rut %} · {{ order.doctor_rut }}{% endif %}</dd>{% endif %}
     <dt>Canal</dt><dd>{{ order.get_channel_display }}{% if order.file %} · <a href="{% url 'panel_order_file' order.public_id %}" target="_blank">Ver orden médica</a>{% endif %}</dd>
   </dl>
-  {% include "panel/partials/map.html" %}
+  {% if order.lab.home_visits %}{% include "panel/partials/map.html" %}{% endif %}
   {% if order.is_booked %}
   <div class="actions">
     {% if order.visit_status == "requested" %}
@@ -43,11 +43,11 @@
   <table class="quote">
     <tbody>
       {% for line in quote.lines %}
-      <tr><td>{{ line.exam.name }} <span class="small muted">· {{ line.exam.get_sample_type_display|lower }}</span></td><td class="num">{% if line.amount_clp is not None %}{{ line.amount_clp|clp }}{% else %}A confirmar{% endif %}</td></tr>
+      <tr><td>{{ line.exam.name }} {% if order.lab.business == "lab" %}<span class="small muted">· {{ line.exam.get_sample_type_display|lower }}</span>{% endif %}</td><td class="num">{% if line.amount_clp is not None %}{{ line.amount_clp|clp }}{% else %}A confirmar{% endif %}</td></tr>
       {% endfor %}
     </tbody>
     <tfoot>
-      <tr class="subtotal"><td>Visita a domicilio{% if order.distance_km is not None %} ({{ order.distance_km|floatformat:1 }} km){% endif %}</td><td class="num">{{ quote.visit_fee_clp|clp }}</td></tr>
+      {% if order.lab.home_visits %}<tr class="subtotal"><td>Visita a domicilio{% if order.distance_km is not None %} ({{ order.distance_km|floatformat:1 }} km){% endif %}</td><td class="num">{{ quote.visit_fee_clp|clp }}</td></tr>{% endif %}
       {% if quote.visit_discount_clp %}<tr class="subtotal"><td>Descuento por horario en ruta</td><td class="num">−{{ quote.visit_discount_clp|clp }}</td></tr>{% endif %}
       <tr><th>Total</th><th class="num">{{ quote.total_clp|clp }}</th></tr>
     </tfoot>

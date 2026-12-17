@@ -135,9 +135,14 @@ def _reset(conversation):
 
 def _greet(bot):
     lab = bot.conversation.lab
+    v = lab.vocab
+    if not v.document:
+        return bot.text(f"Hola, soy el asistente de reservas de {lab.name}. Escríbeme qué {v.items} necesitas, "
+                        f"separados por coma, y te digo el precio y las horas disponibles. Por ejemplo: {v.typed_example}.")
+    service = f"{v.service} a domicilio" if lab.home_visits else v.service
     bot.buttons(
-        f"Hola, soy el asistente de reservas de toma de muestras a domicilio de {lab.name}. "
-        "Envíame una foto o PDF de tu orden médica y te digo los exámenes y el precio.",
+        f"Hola, soy el asistente de reservas de {service} de {lab.name}. "
+        f"Envíame una foto o PDF de tu orden médica y te digo los {v.items} y el precio.",
         [("no_order", "No tengo la orden")],
     )
 
@@ -146,7 +151,8 @@ def _await_order(bot, conversation, incoming, fresh):
     if incoming.kind in ("image", "document"):
         return _read_order(bot, conversation, incoming)
     if incoming.kind == "reply" and incoming.reply_id == "no_order":
-        return bot.text("Escribe los exámenes que necesitas, separados por coma. Por ejemplo: hemograma, glicemia, TSH.")
+        v = conversation.lab.vocab
+        return bot.text(f"Escribe los {v.items} que necesitas, separados por coma. Por ejemplo: {v.typed_example}.")
     if fresh or incoming.kind != "text" or _is_greeting(incoming.text):
         return _greet(bot)
     _add_typed_exams(bot, conversation, incoming.text)
@@ -188,8 +194,12 @@ def _add_typed_exams(bot, conversation, text):
         result = index.match(part, settings.MATCH_SUGGEST_THRESHOLD)
         (found if result.exam_id else not_found).append(result.exam_id or part)
     if not found and conversation.order is None:
-        return bot.buttons("No reconocí exámenes en tu mensaje. Envíame una foto o PDF de tu orden médica, "
-                           "o escribe los exámenes separados por coma, por ejemplo: hemograma, glicemia.",
+        v = conversation.lab.vocab
+        if not v.document:
+            return bot.text(f"No reconocí {v.items} en tu mensaje. Escríbelos separados por coma, "
+                            f"por ejemplo: {v.typed_example}.")
+        return bot.buttons(f"No reconocí {v.items} en tu mensaje. Envíame una foto o PDF de tu orden médica, "
+                           f"o escribe los {v.items} separados por coma, por ejemplo: {v.typed_example}.",
                            [("no_order", "No tengo la orden")])
     order = conversation.order or _new_order(conversation, status=Order.Status.READY)
     for exam_id in found:
@@ -203,6 +213,8 @@ def _selected_lines(order):
 
 def _send_review(bot, conversation, not_found=()):
     order = conversation.order
+    lab = conversation.lab
+    v = lab.vocab
     lines = _selected_lines(order)
     unclear = [
         f"«{line.raw_text}»" + (f" (¿{line.exam.name}?)" if line.exam_id else "")
@@ -214,25 +226,28 @@ def _send_review(bot, conversation, not_found=()):
         notes = "\n\nNo pude identificar: " + ", ".join(unclear) + ". Si los necesitas, escribe su nombre."
     if not lines:
         conversation.state = State.AWAIT_ORDER
-        return bot.text("No encontré exámenes. Escríbelos separados por coma, por ejemplo: hemograma, glicemia." + notes)
+        return bot.text(f"No encontré {v.items}. Escríbelos separados por coma, por ejemplo: {v.typed_example}." + notes)
     listing = "\n".join(f"{i}. {line.exam.name}" for i, line in enumerate(lines, 1))
     conversation.state = State.REVIEW_EXAMS
-    if _prefill_ready(order):
-        return bot.buttons(f"Estos son tus exámenes:\n{listing}{notes}\n\nUsaremos los datos de tu última reserva:\n"
-                           f"• Previsión: {order.coverage_label}\n• Dirección: {_address_line(order)}\n\n¿Está todo bien?",
-                           [("prefill_ok", "Todo bien"), ("exams_edit", "Corregir exámenes"),
+    edit_label = f"Corregir {v.items}"[:20]
+    if _prefill_ready(order) and lab.single_coverage is None:
+        saved = f"• Previsión: {order.coverage_label}" + (f"\n• Dirección: {_address_line(order)}" if lab.home_visits else "")
+        return bot.buttons(f"Estos son tus {v.items}:\n{listing}{notes}\n\nUsaremos los datos de tu última reserva:\n"
+                           f"{saved}\n\n¿Está todo bien?",
+                           [("prefill_ok", "Todo bien"), ("exams_edit", edit_label),
                             ("prefill_change", "Cambiar datos")])
-    if unclear:
-        return bot.buttons(f"Estos son tus exámenes:\n{listing}{notes}\n\n¿Está bien?",
+    if unclear or lab.single_coverage is not None:
+        return bot.buttons(f"Estos son tus {v.items}:\n{listing}{notes}\n\n¿Está bien?",
                            [("exams_ok", "Sí, continuar"), ("exams_edit", "Quitar o agregar")])
-    rows = _coverage_rows(conversation.lab) + [("exams_edit", "Corregir exámenes")]
-    bot.choices(f"Estos son tus exámenes:\n{listing}\n\n¿Cuál es tu previsión de salud? "
-                "Si falta o sobra un examen, elige «Corregir exámenes».", "Elegir", rows)
+    rows = _coverage_rows(lab) + [("exams_edit", edit_label)]
+    bot.choices(f"Estos son tus {v.items}:\n{listing}\n\n¿Cuál es tu previsión de salud? "
+                f"Si falta o sobra un {v.item}, elige «{edit_label}».", "Elegir", rows)
 
 
 def _prefill_ready(order):
     """Coverage and a reachable address copied from the patient's last booking, ready to quote."""
-    return (order.details_prefilled and order.coverage_id is not None and bool(order.address)
+    return (order.details_prefilled and order.coverage_id is not None
+            and (bool(order.address) or not order.lab.home_visits)
             and order.visit_fee_clp is not None and (order.coverage.kind != "isapre" or bool(order.isapre)))
 
 
@@ -270,7 +285,8 @@ def _review_exams(bot, conversation, incoming, fresh):
     if incoming.kind == "text" and _names_coverage(conversation.lab, incoming.text):
         return _await_coverage(bot, conversation, incoming, fresh)
     if incoming.kind == "reply" and incoming.reply_id == "exams_edit":
-        return bot.text("Para quitar un examen, escribe «quitar» y su número, por ejemplo: quitar 2. "
+        item = conversation.lab.vocab.item
+        return bot.text(f"Para quitar un {item}, escribe «quitar» y su número, por ejemplo: quitar 2. "
                         "Para agregar uno, escribe su nombre.")
     if incoming.kind != "text":
         return _send_review(bot, conversation)
@@ -291,6 +307,10 @@ def _coverage_rows(lab):
 
 
 def _ask_coverage(bot, conversation):
+    single = conversation.lab.single_coverage
+    if single is not None:
+        _set_coverage(conversation, single)
+        return _ask_location(bot, conversation)
     conversation.state = State.AWAIT_COVERAGE
     bot.choices("¿Cuál es tu sistema previsional de salud?", "Elegir", _coverage_rows(conversation.lab))
 
@@ -347,6 +367,11 @@ def _await_isapre(bot, conversation, incoming, fresh):
 
 
 def _ask_location(bot, conversation):
+    if not conversation.lab.home_visits:
+        order = conversation.order
+        order.visit_fee_clp = 0
+        order.save(update_fields=["visit_fee_clp"])
+        return _send_quote(bot, conversation)
     conversation.state = State.AWAIT_LOCATION
     bot.location("¿Dónde te tomamos la muestra? Envíame la ubicación con el botón, o escribe la dirección "
                  "con número y comuna si no estás ahí ahora.")
@@ -447,18 +472,21 @@ def _await_address(bot, conversation, incoming, fresh):
 
 def _send_quote(bot, conversation, found=""):
     order = conversation.order
+    lab = conversation.lab
     exams = list(order.selected_exams())
     quote = services.build_quote(exams, order.coverage, order.visit_fee_clp)
     prep = services.merge_prep(exams)
     lines = [f"• {line.exam.name}: {clp(line.amount_clp) if line.amount_clp is not None else 'a confirmar'}"
              for line in quote.lines]
     distance = f" ({order.distance_km:.1f} km)".replace(".", ",") if order.distance_km is not None else ""
-    lines.append(f"• Visita a domicilio{distance}: {clp(quote.visit_fee_clp)}")
-    prep_lines = [f"• Ayuno de {prep.fasting_hours} horas. Puedes tomar agua." if prep.fasting_hours
-                  else "• No necesitas ayuno."] + [f"• {text}" for text in prep.instructions]
+    if lab.home_visits:
+        lines.append(f"• Visita a domicilio{distance}: {clp(quote.visit_fee_clp)}")
+    prep_lines = ([f"• Ayuno de {prep.fasting_hours} horas. Puedes tomar agua."] if prep.fasting_hours
+                  else ["• No necesitas ayuno."] if lab.business == "lab" else []) + [f"• {text}" for text in prep.instructions]
     place = (f"\n\nVisita en: {found}. Si no es correcta, escribe «cambiar dirección»." if found else "")
-    bot.text(f"Tu cotización con {order.coverage_label}:\n" + "\n".join(lines) + f"\n*Total: {clp(quote.total_clp)}*"
-             + "\n\nCómo prepararte:\n" + "\n".join(prep_lines) + place)
+    header = "Tu cotización" + ("" if lab.single_coverage else f" con {order.coverage_label}")
+    prep_text = ("\n\nCómo prepararte:\n" + "\n".join(prep_lines)) if prep_lines else ""
+    bot.text(f"{header}:\n" + "\n".join(lines) + f"\n*Total: {clp(quote.total_clp)}*" + prep_text + place)
     logger.info("WhatsApp ...%s: quote sent for order %s, total %s", conversation.phone[-4:], order.public_id,
                 quote.total_clp)
     _ask_day(bot, conversation)
@@ -472,13 +500,13 @@ def _ask_day(bot, conversation):
     days = slots.available_slots(conversation.lab, exclude_order=conversation.order, order=conversation.order)[:10]
     if not days:
         conversation.state = State.DONE
-        return bot.text("No quedan horas disponibles en los próximos días. El laboratorio te escribirá para coordinar.\n\n"
-                        f"Tu solicitud: {_order_url(conversation.order)}")
+        return bot.text(f"No quedan horas disponibles en los próximos días. {conversation.lab.name} te escribirá "
+                        f"para coordinar.\n\nTu solicitud: {_order_url(conversation.order)}")
     conversation.state = State.AWAIT_DAY
     # same mark as the web's hours page, for the funnel in the panel's metrics
     Order.objects.filter(pk=conversation.order_id, schedule_seen_at__isnull=True).update(schedule_seen_at=timezone.now())
     rows = [(f"day_{day.date.isoformat()}", day.label, _day_description(day)) for day in days]
-    bot.list("¿Qué día quieres la visita?", "Elegir día", rows)
+    bot.list(f"¿Qué día quieres tu {conversation.lab.vocab.visit}?", "Elegir día", rows)
 
 
 def _await_day(bot, conversation, incoming, fresh):
@@ -510,7 +538,12 @@ def _ask_slot(bot, conversation, day):
     rows = [(f"slot_{o.start.isoformat()}", slots.hour_label(o.start),
              f"{clp(o.discount_clp)} menos en la visita" if o.discount_clp else "") for o in offers]
     rows.append(("other_day", "Otro día"))
-    body = f"¿A qué hora {slots.day_phrase(day.date)}? Llegamos dentro del rango que elijas."
+    lab = conversation.lab
+    body = f"¿A qué hora {slots.day_phrase(day.date)}?"
+    if lab.home_visits:
+        body += " Llegamos dentro del rango que elijas."
+    elif lab.address_line:
+        body += f" Te esperamos en {lab.address_line}."
     bot.list(body, "Elegir hora", rows)
 
 
@@ -526,7 +559,7 @@ def _await_slot(bot, conversation, incoming, fresh):
                         order.public_id)
             saving = (f" Tienes {clp(order.visit_discount_clp)} de descuento en la visita por elegir una hora en ruta."
                       if order.visit_discount_clp else "")
-            return bot.text(f"Listo, tu visita quedó reservada para el {slots.slot_label(start)}.{saving}\n\n"
+            return bot.text(f"Listo, tu {order.lab.vocab.visit} quedó reservada para el {slots.slot_label(start)}.{saving}\n\n"
                             f"Puedes revisar o cambiar tu solicitud aquí: {_order_url(order)}")
         bot.text("Esa hora ya no está disponible. Elige otra.")
     _ask_day(bot, conversation)

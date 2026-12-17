@@ -60,8 +60,8 @@ class OrderDetailsForm(forms.ModelForm):
         self.fields["coverage"].empty_label = None
         self.isapre_ids = [str(c.pk) for c in self.fields["coverage"].queryset if c.kind == "isapre"]
         self.require_all = require_all
-        for name in ("coverage", "address"):
-            self.fields[name].required = require_all
+        self.fields["coverage"].required = require_all and lab.single_coverage is None
+        self.fields["address"].required = require_all and lab.home_visits
 
     def clean(self):
         data = super().clean()
@@ -74,6 +74,8 @@ class OrderDetailsForm(forms.ModelForm):
                 self.add_error("contact_phone", "Revisa el teléfono.")
             else:
                 data["contact_phone"] = ""
+        if self.lab.single_coverage is not None:
+            data["coverage"] = self.lab.single_coverage
         coverage = data.get("coverage")
         if coverage is None or coverage.kind != "isapre":
             data["isapre"] = ""
@@ -84,6 +86,13 @@ class OrderDetailsForm(forms.ModelForm):
             data["latitude"] = data["longitude"] = None
         lab = self.lab
         self.distance_km = None
+        if not lab.home_visits:
+            # patients come to the center: no address, no visit fee
+            for name in ("address", "address_place_id", "apartment", "address_notes"):
+                data[name] = ""
+            data["latitude"] = data["longitude"] = None
+            self.visit_fee_clp = 0
+            return data
         if data["latitude"] is not None and lab.latitude is not None:
             self.distance_km = round(distance_km(lab.latitude, lab.longitude, data["latitude"], data["longitude"]), 1)
         self.visit_fee_clp = visit_fee(lab, self.distance_km) if data.get("address") else None
@@ -160,8 +169,9 @@ class BookingForm(forms.Form):
     """Step 4. The phone is asked in step 2; only orders that arrive here without one ask for it again."""
     slot = forms.CharField(error_messages={"required": "Elige una hora."})
 
-    def __init__(self, *args, ask_phone=False, ask_patient=False, **kwargs):
+    def __init__(self, *args, ask_phone=False, ask_patient=False, lab=None, **kwargs):
         super().__init__(*args, **kwargs)
+        words = lab.vocab if lab else None
         self.ask_phone = ask_phone
         self.ask_patient = ask_patient
         if ask_phone:
@@ -169,12 +179,12 @@ class BookingForm(forms.Form):
         if ask_patient:
             # Asked only when the order didn't give us a name and a valid RUT (or there was no order).
             self.fields["patient_name"] = forms.CharField(
-                label="Nombre completo del paciente", max_length=160,
-                error_messages={"required": "Escribe el nombre del paciente."},
+                label=words.name_label if words else "Nombre completo del paciente", max_length=160,
+                error_messages={"required": "Escribe el nombre."},
                 widget=forms.TextInput(attrs={"autocomplete": "name", "placeholder": "Nombre y apellidos"}))
             self.fields["patient_rut"] = forms.CharField(
-                label="RUT del paciente", max_length=20,
-                error_messages={"required": "Escribe el RUT del paciente."},
+                label=words.rut_label if words else "RUT del paciente", max_length=20,
+                error_messages={"required": "Escribe el RUT."},
                 widget=forms.TextInput(attrs={"placeholder": "12.345.678-5", "autocapitalize": "characters",
                                               "data-rut": ""}))
 
@@ -187,7 +197,7 @@ class BookingForm(forms.Form):
     def clean_patient_name(self):
         name = " ".join(self.cleaned_data["patient_name"].split())
         if len(name) < 3:
-            raise forms.ValidationError("Escribe el nombre completo del paciente.")
+            raise forms.ValidationError("Escribe el nombre completo.")
         return name
 
     def clean(self):

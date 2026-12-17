@@ -29,10 +29,14 @@ class Command(BaseCommand):
         parser.add_argument("--phone", default="")
         parser.add_argument("--address", default="")
         parser.add_argument("--website", default="")
+        parser.add_argument("--business", default=None, choices=Lab.Business.values,
+                            help="Defaults to the source lab's.")
+        parser.add_argument("--center", action="store_true",
+                            help="Patients come to the center: no address, routes or visit fee.")
 
     @transaction.atomic
     def handle(self, *args, slug, name, source, color, font, corners, logo_static, lat, lng, phone, address,
-               website, **options):
+               website, business=None, center=False, **options):
         src = Lab.objects.filter(slug=source).first()
         if src is None:
             raise CommandError(f"No lab '{source}'")
@@ -42,6 +46,7 @@ class Command(BaseCommand):
             "name": name, "brand_color": color, "font": font, "corners": corners, "logo_static": logo_static,
             "latitude": lat, "longitude": lng, "phone": phone, "address_line": address, "website_url": website,
             "is_active": True, **{field: getattr(src, field) for field in COPIED},
+            "business": business or src.business, "home_visits": src.home_visits and not center,
         })
         lab.opening_hours.all().delete()
         OpeningHours.objects.bulk_create(OpeningHours(lab=lab, weekday=h.weekday, opens=h.opens, closes=h.closes)

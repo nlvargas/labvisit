@@ -188,7 +188,7 @@ def exams(request, public_id):
     order = _order(request, public_id)
     _expire_upload(order)
     if not order.has_details:
-        messages.info(request, "Cuéntanos cómo vas a pagar y dónde te tomamos la muestra.")
+        messages.info(request, _details_missing(order.lab))
         return redirect("order", public_id=order.public_id)
     return render(request, "orders/exams.html", _lines_context(order))
 
@@ -261,13 +261,20 @@ def add_exam(request, public_id, exam_id):
     return render(request, "orders/partials/lines.html", context)
 
 
+def _details_missing(lab):
+    if lab.home_visits:
+        return "Cuéntanos cómo vas a pagar y dónde te tomamos la muestra."
+    return "Completa tus datos para continuar."
+
+
 def _needs_patient(order):
     return not order.patient_name or not order.patient_rut_valid
 
 
 def _booking_form(order):
     initial = {"patient_name": order.patient_name, "patient_rut": order.patient_rut}
-    return BookingForm(ask_phone=not order.contact_phone, ask_patient=_needs_patient(order), initial=initial)
+    return BookingForm(ask_phone=not order.contact_phone, ask_patient=_needs_patient(order), initial=initial,
+                       lab=order.lab)
 
 
 def _quote_context(order, exams, booking_form=None, log_offers=True):
@@ -291,11 +298,11 @@ def _quote_context(order, exams, booking_form=None, log_offers=True):
 
 def _quote_ready(request, order):
     if not order.has_details:
-        messages.info(request, "Cuéntanos cómo vas a pagar y dónde te tomamos la muestra.")
+        messages.info(request, _details_missing(order.lab))
         return None
     exams = list(order.selected_exams())
     if not exams:
-        messages.info(request, "Marca al menos un examen para continuar.")
+        messages.info(request, f"Marca al menos un {order.lab.vocab.item} para continuar.")
         return None
     return exams
 
@@ -327,7 +334,8 @@ def book(request, public_id):
     exams = _quote_ready(request, order)
     if exams is None:
         return _not_ready_redirect(order)
-    form = BookingForm(request.POST, ask_phone=not order.contact_phone, ask_patient=_needs_patient(order))
+    form = BookingForm(request.POST, ask_phone=not order.contact_phone, ask_patient=_needs_patient(order),
+                       lab=order.lab)
     if form.is_valid():
         start = slots.parse_slot(form.cleaned_data["slot"])
         if form.ask_phone:
@@ -371,7 +379,7 @@ def order_file(request, public_id):
 
 def visit_progress(order, now=None):
     """What the patient sees about the visit itself on its day: scheduled, on the way, arrived or done."""
-    if not order.is_booked or order.visit_status == Order.Visit.CANCELLED:
+    if not order.is_booked or order.visit_status == Order.Visit.CANCELLED or not order.lab.home_visits:
         return None
     now = now or timezone.now()
     if order.completed_at:
@@ -400,5 +408,5 @@ def calendar_event(request, public_id):
         raise Http404
     ics = visit_ics(order, services.merge_prep(list(order.selected_exams())))
     response = HttpResponse(ics, content_type="text/calendar; charset=utf-8")
-    response["Content-Disposition"] = 'attachment; filename="toma-de-muestras.ics"'
+    response["Content-Disposition"] = 'attachment; filename="reserva.ics"'
     return response

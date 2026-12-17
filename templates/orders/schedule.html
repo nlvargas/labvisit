@@ -7,13 +7,14 @@
 <div class="checkout-main">
 <section class="card" id="booking"{% if order.is_booked %} data-booked{% endif %}>
   {% if order.is_booked %}
-    <h1>Visita reservada</h1>
+    <h1>{{ order.lab.vocab.visit_cap }} reservada</h1>
     <div id="visit-progress"{% if progress and progress.state != "done" %} hx-get="{% url 'visit_status' order.public_id %}" hx-trigger="every 30s" hx-swap="innerHTML"{% endif %}>{% include "orders/partials/visit_progress.html" %}</div>
     <div class="booked-row">
       <p class="booked-slot">{{ slot_label|capfirst }}</p>
       <a class="btn btn-small btn-icon" href="{% url 'calendar_event' order.public_id %}" aria-label="Agregar a mi calendario" title="Agregar a mi calendario"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 6.5h13M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="btn-label">Agregar a mi calendario</span></a>
     </div>
-    <p class="muted">El laboratorio te contactará al {{ order.contact_phone }} para enviar un recordatorio antes de la visita o si necesita confirmar algo.</p>
+    {% if not order.lab.home_visits and order.lab.address_line %}<p>Te esperamos en <strong>{{ order.lab.address_line }}</strong>.</p>{% endif %}
+    <p class="muted">{{ order.lab.name }} te contactará al {{ order.contact_phone }} para enviarte un recordatorio antes de tu {{ order.lab.vocab.visit }} o si necesita confirmar algo.</p>
     {% if fasting_from %}
     <div class="fasting">
       <span class="fasting-label">Deja de comer a las</span>
@@ -50,14 +51,14 @@
   <h2>Tu reserva</h2>
   <table class="quote">
     <tfoot>
-      <tr class="subtotal"><td>{% with n=quote.lines|length %}{% if n == 1 %}1 examen{% else %}{{ n }} exámenes{% endif %}{% endwith %}</td><td class="num">{{ quote.exams_clp|clp }}</td></tr>
-      <tr class="subtotal"><td>Visita a domicilio</td><td class="num">{{ quote.visit_fee_clp|clp }}</td></tr>
+      <tr class="subtotal"><td>{% with n=quote.lines|length %}{% if n == 1 %}1 {{ order.lab.vocab.item }}{% else %}{{ n }} {{ order.lab.vocab.items }}{% endif %}{% endwith %}</td><td class="num">{{ quote.exams_clp|clp }}</td></tr>
+      {% if order.lab.home_visits %}<tr class="subtotal"><td>Visita a domicilio</td><td class="num">{{ quote.visit_fee_clp|clp }}</td></tr>{% endif %}
       <tr class="subtotal deal-row" data-discount-row{% if not quote.visit_discount_clp %} hidden{% endif %}><td>Descuento por horario en ruta</td><td class="num" data-discount>−{{ quote.visit_discount_clp|clp }}</td></tr>
       <tr><th>Total</th><th class="num" data-total>{{ quote.total_clp|clp }}</th></tr>
     </tfoot>
   </table>
-  {% if quote.missing_prices %}<p class="muted small">Algunos precios los confirma el laboratorio.</p>{% endif %}
-  <p class="muted small">Con {{ order.coverage_label }}. Visita en {{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}.</p>
+  {% if quote.missing_prices %}<p class="muted small">Algunos precios los confirma {{ order.lab.name }}.</p>{% endif %}
+  <p class="muted small">{% include "orders/partials/where.html" %}</p>
   <p class="small"><a href="{% url 'exams' order.public_id %}">Ver detalle o cambiar</a></p>
 </section>
 </aside>
