@@ -11,6 +11,7 @@ urlpatterns = [
     path("panel/", include("panel.urls")),
     path("track/<slug:tag>.gif", lab_views.email_pixel, name="email_pixel"),
     path("track/internal/", lab_views.mark_internal, name="mark_internal"),
+    path("share.jpg", lab_views.share_image, name="share_image"),
     path("", include("orders.urls")),
 ]
 

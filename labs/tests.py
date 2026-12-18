@@ -155,3 +155,33 @@ class PathAddressTests(TestCase):
         with self.assertRaises(CommandError):
             call_command("clone_lab", "email", "--name", "X", "--color", "#000000", "--lat", "0", "--lng", "0",
                          stdout=open("/dev/null", "w"))
+
+
+@override_settings(LAB_HOST_SUFFIXES=[".lab.compile.cl", ".localhost"], ALLOWED_HOSTS=["*"], LAB_PATH_BASE="",
+                   LAB_URL_TEMPLATE="https://itinera.compile.cl/{slug}")
+class SharePreviewTests(TestCase):
+    """A shared business link shows its own title, description and picture."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from django.core.management import call_command
+        call_command("seed_demo", "--slug", "demo", "--name", "Demo", stdout=open("/dev/null", "w"))
+
+    def test_meta_tags_and_picture(self):
+        import io
+        from PIL import Image
+        from labs.models import Lab
+        from labs.share import version
+        lab = Lab.objects.get(slug="demo")
+        page = self.client.get("/demo/", HTTP_HOST="app.localhost")
+        self.assertContains(page, '<meta property="og:title" content="Demo · Toma de muestras a domicilio">')
+        self.assertContains(page, '<meta property="og:url" content="https://itinera.compile.cl/demo/">')
+        self.assertContains(page, f'content="https://itinera.compile.cl/demo/share.jpg?v={version(lab)}"')
+        self.assertContains(page, 'name="twitter:card" content="summary_large_image"')
+        picture = self.client.get("/demo/share.jpg", HTTP_HOST="app.localhost")
+        self.assertEqual(picture["Content-Type"], "image/jpeg")
+        self.assertEqual(Image.open(io.BytesIO(picture.content)).size, (1200, 630))
+        Lab.objects.filter(pk=lab.pk).update(headline="Exámenes sin salir de casa", brand_color="#123456")
+        lab.refresh_from_db()
+        self.assertNotEqual(version(lab), version(Lab(name="Demo", slug="demo")))
+        self.assertContains(self.client.get("/demo/", HTTP_HOST="app.localhost"), "Exámenes sin salir de casa")

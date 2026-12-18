@@ -208,6 +208,30 @@ class Lab(models.Model):
             path = "/" + path[len(prefix):]
         return self.public_url + path
 
+    @property
+    def share_url(self):
+        return self.absolute_url("start")
+
+    @property
+    def share_image_url(self):
+        from .share import version
+        return f"{self.absolute_url('share_image')}?v={version(self)}"
+
+    @property
+    def share_title(self):
+        return f"{self.name} · {self.headline or self.vocab.title}"
+
+    @property
+    def share_description(self):
+        if self.about:
+            return self.about
+        if self.business == self.Business.LAB:
+            return (f"Sube tu orden médica, revisa el precio y agenda tu toma de muestras"
+                    f"{' a domicilio' if self.home_visits else ''} con {self.name}. Te confirmamos por WhatsApp.")
+        where = " a domicilio" if self.home_visits else ""
+        return (f"Revisa los precios y reserva tu {self.vocab.visit}{where} con {self.name} en línea, a cualquier "
+                f"hora. Te confirmamos por WhatsApp.")
+
     def clean(self):
         if self.slug in RESERVED_SLUGS:
             raise ValidationError({"slug": "Esa dirección está reservada. Elige otra."})
