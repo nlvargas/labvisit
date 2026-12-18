@@ -7,8 +7,9 @@ parte de la ruta (`/lavadoadomicilio/...`) y arma todos los links con ese prefij
 ## Puesta en marcha
 
 1. Deploy de la app como siempre (`./deploy.sh`).
-2. Publica el Worker: `cd proxy && npx wrangler deploy` (pide iniciar sesión en Cloudflare la primera vez).
-   También se puede pegar `worker.js` en el panel de Cloudflare y agregar la ruta `itinera.compile.cl/*`.
+2. El Worker ya está publicado como `itinera-proxy` en Cloudflare, con la ruta `itinera.compile.cl/*` en modo
+   "fail open" (si el Worker falla, el sitio sigue cargando). Para cambiarlo: `cd proxy && npx wrangler deploy`,
+   o editar el código en el panel de Cloudflare.
 3. Revisa que `https://itinera.compile.cl/` siga mostrando el sitio y que `https://itinera.compile.cl/demo/`
    abra la demo y deje reservar.
 4. En `production.env.json`:

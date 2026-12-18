@@ -12,7 +12,7 @@ export default {
     if (SITE.has(url.pathname.split("/")[1])) {
       return fetch(request);
     }
-    const app = new URL(env.APP_ORIGIN);
+    const app = new URL(env.APP_ORIGIN || "https://app.lab.compile.cl");
     const headers = new Headers(request.headers);
     headers.delete("host");
     headers.set("X-Forwarded-For", request.headers.get("CF-Connecting-IP") || "");
