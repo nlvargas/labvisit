@@ -1,0 +1,59 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ lab.name }} · Bloqueos{% endblock %}
+{% block panel %}
+<p class="small"><a href="{% url 'panel_agenda' %}">&larr; Agenda</a></p>
+<div class="agenda-head">
+  <div>
+    <h1>Bloqueos y feriados</h1>
+    <p class="muted small">Días u horas en que no se ofrecen reservas. Las reservas que ya existen no se cancelan.</p>
+  </div>
+</div>
+
+<form method="post" class="card block-form">
+  {% csrf_token %}
+  <h2>Bloquear un día u horario</h2>
+  <div class="field-row">
+    <label class="field"><span class="small strong">Fecha</span><input type="date" name="date" min="{{ today.isoformat }}" required></label>
+    <label class="field"><span class="small strong">Motivo (opcional)</span><input name="reason" maxlength="120" placeholder="Ej: vacaciones, capacitación"></label>
+  </div>
+  <label class="small block-whole"><input type="checkbox" name="whole_day" checked data-whole-day> Todo el día</label>
+  <div class="field-row" data-hours hidden>
+    <label class="field"><span class="small strong">Desde</span><input type="time" name="starts"></label>
+    <label class="field"><span class="small strong">Hasta</span><input type="time" name="ends"></label>
+  </div>
+  <button class="btn primary block-save">Bloquear</button>
+</form>
+
+<section class="card">
+  <h2>Próximos bloqueos</h2>
+  {% if upcoming %}
+  <ul class="block-list">
+    {% for item in upcoming %}
+    <li>
+      <div>
+        <strong>{{ item.block.date|date:"l j \d\e F" }}</strong>
+        <span class="muted">{% if item.block.whole_day %}todo el día{% else %}{{ item.block.starts|time:"H:i" }} a {{ item.block.ends|time:"H:i" }}{% endif %}{% if item.block.reason %} · {{ item.block.reason }}{% endif %}</span>
+        {% if item.conflicts %}<p class="notice small">{{ item.conflicts|length }} reserva{{ item.conflicts|length|pluralize }} dentro del bloqueo: {% for o in item.conflicts %}<a href="{% url 'panel_order' o.public_id %}">{{ o.slot_start|time:"H:i" }} {{ o.patient_name|default:"sin nombre" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+      </div>
+      <form method="post" action="{% url 'panel_delete_block' item.block.pk %}">{% csrf_token %}<button class="link small" type="submit">Quitar</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted small">No hay bloqueos.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Feriados</h2>
+  <p class="muted small">{% if lab.open_on_holidays %}Atiendes en feriados: estos días se ofrecen horas normalmente.{% else %}En feriados no se ofrecen horas.{% endif %}</p>
+  <ul class="block-list">
+    {% for day, name in holidays %}<li><div><strong>{{ day|date:"l j \d\e F" }}</strong> <span class="muted">{{ name }}</span></div></li>{% empty %}<li class="muted small">No hay feriados en los próximos 90 días.</li>{% endfor %}
+  </ul>
+</section>
+<script>
+const whole = document.querySelector("[data-whole-day]");
+const hours = document.querySelector("[data-hours]");
+whole.addEventListener("change", () => { hours.hidden = whole.checked; });
+</script>
+{% endblock %}

@@ -243,3 +243,28 @@ class PriceListTests(TestCase):
         page = self.client.post(reverse("panel_prices_import"),
                                 {"file": SimpleUploadedFile("precios.xlsx", b"hola")}, follow=True)
         self.assertContains(page, "No pudimos leer el archivo")
+
+
+class BlockPanelTests(TestCase):
+    setUpTestData = classmethod(PanelTests.setUpTestData.__func__)
+    booked_order = PanelTests.booked_order
+
+    def test_add_list_and_remove_blocks(self):
+        from labs.models import ScheduleBlock
+        order = self.booked_order()
+        self.client.force_login(self.staff)
+        day = timezone.localdate(order.slot_start)
+        page = self.client.post(reverse("panel_blocks"), {"date": day.isoformat(), "whole_day": "on",
+                                                          "reason": "Vacaciones"}, follow=True)
+        self.assertContains(page, "no se cancelaron")
+        self.assertContains(page, "Vacaciones")
+        order.refresh_from_db()
+        self.assertTrue(order.is_booked)
+        block = ScheduleBlock.objects.get(lab=self.lab)
+        self.assertNotIn(day, [d.date for d in slots.available_slots(self.lab)])
+        bad = self.client.post(reverse("panel_blocks"), {"date": day.isoformat(), "starts": "12:00", "ends": "10:00"},
+                               follow=True)
+        self.assertContains(bad, "Indica desde y hasta")
+        self.client.post(reverse("panel_delete_block", args=[block.pk]))
+        self.assertFalse(ScheduleBlock.objects.exists())
+        self.assertContains(self.client.get(reverse("panel_blocks")), "Feriados")

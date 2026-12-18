@@ -1,10 +1,12 @@
 import secrets
+from datetime import datetime, time
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.urls import get_script_prefix, reverse
+from django.utils import timezone
 from django.utils.functional import cached_property
 
 from .vocab import vocab
@@ -60,6 +62,7 @@ class Lab(models.Model):
     visit_fee_per_km_clp = models.PositiveIntegerField(default=500)
     max_visit_km = models.FloatField(default=25, help_text="Addresses farther than this are out of the coverage area.")
     booking_days_ahead = models.PositiveSmallIntegerField(default=7)
+    open_on_holidays = models.BooleanField(default=False, help_text="Offer hours on national public holidays.")
     slot_minutes = models.PositiveSmallIntegerField(
         default=60, help_text="Minutes between bookable start times when clients come to the center.")
     min_notice_hours = models.PositiveSmallIntegerField(default=2, help_text="Earliest a visit can be booked from now.")
@@ -363,3 +366,30 @@ class DemoEvent(models.Model):
 
     def __str__(self):
         return f"{self.lab.slug} {self.kind} {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class ScheduleBlock(models.Model):
+    """A day or part of a day the business doesn't take bookings: vacations, a training, a van in the shop."""
+
+    lab = models.ForeignKey(Lab, on_delete=models.CASCADE, related_name="blocks")
+    date = models.DateField()
+    starts = models.TimeField(null=True, blank=True, help_text="Leave both times blank for the whole day.")
+    ends = models.TimeField(null=True, blank=True)
+    reason = models.CharField(max_length=120, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["date", "starts"]
+
+    def __str__(self):
+        return f"{self.lab} {self.date}{f' {self.starts:%H:%M}-{self.ends:%H:%M}' if self.starts and self.ends else ''}"
+
+    @property
+    def whole_day(self):
+        return self.starts is None or self.ends is None
+
+    def window(self):
+        """(start, end) as aware datetimes."""
+        start = timezone.make_aware(datetime.combine(self.date, time.min if self.whole_day else self.starts))
+        end = timezone.make_aware(datetime.combine(self.date, time.max if self.whole_day else self.ends))
+        return start, end

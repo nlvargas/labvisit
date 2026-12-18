@@ -12,7 +12,8 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
-from labs.models import Nurse
+from labs.holidays import HOLIDAYS
+from labs.models import Nurse, ScheduleBlock
 from orders import services, slots
 from orders.models import Order
 from routing import planner
@@ -230,6 +231,67 @@ def metrics(request):
     return render(request, "panel/metrics.html", {
         "lab": lab, "m": week_metrics.week_metrics(lab, days), **_week_nav(start, days, today),
     })
+
+
+def _block_conflicts(block):
+    """Bookings inside a block. They stay booked; the business decides whether to move them."""
+    start, end = block.window()
+    found = []
+    for order in (Order.objects.filter(lab=block.lab, slot_start__date=block.date)
+                  .exclude(visit_status=Order.Visit.CANCELLED).order_by("slot_start")):
+        length = timedelta(minutes=slots.booked_minutes(order) or 60)
+        if order.slot_start < end and start < order.slot_start + length:
+            found.append(order)
+    return found
+
+
+def _parse_time(value):
+    from datetime import time
+    try:
+        hour, minute = (int(part) for part in value.split(":")[:2])
+        return time(hour, minute)
+    except (ValueError, AttributeError):
+        return None
+
+
+@lab_staff_required
+def blocks(request):
+    lab = request.lab
+    today = timezone.localdate()
+    if request.method == "POST":
+        day = parse_date(request.POST.get("date", ""))
+        whole = request.POST.get("whole_day") == "on"
+        starts, ends = _parse_time(request.POST.get("starts")), _parse_time(request.POST.get("ends"))
+        if day is None or day < today:
+            messages.error(request, "Elige una fecha de hoy en adelante.")
+        elif not whole and (starts is None or ends is None or starts >= ends):
+            messages.error(request, "Indica desde y hasta qué hora, o marca el día completo.")
+        else:
+            block = ScheduleBlock.objects.create(lab=lab, date=day, starts=None if whole else starts,
+                                                 ends=None if whole else ends,
+                                                 reason=request.POST.get("reason", "").strip()[:120])
+            logger.info("Panel: %s blocked %s for lab %s", request.user.pk, block, lab.slug)
+            conflicts = _block_conflicts(block)
+            messages.success(request, "Bloqueo agregado. Ya no se ofrecen horas en ese horario.")
+            if conflicts:
+                names = ", ".join(f"{timezone.localtime(o.slot_start):%H:%M} {o.patient_name or 'sin nombre'}"
+                                  for o in conflicts)
+                messages.warning(request, f"Estas reservas quedan dentro del bloqueo y no se cancelaron: {names}. "
+                                          f"Contáctalas para moverlas.")
+        return redirect("panel_blocks")
+    upcoming = [{"block": b, "conflicts": _block_conflicts(b)} for b in lab.blocks.filter(date__gte=today)]
+    holidays = [(day, name) for day, name in sorted(HOLIDAYS.items()) if today <= day <= today + timedelta(days=90)]
+    return render(request, "panel/blocks.html", {"lab": lab, "upcoming": upcoming, "holidays": holidays,
+                                                 "today": today})
+
+
+@require_POST
+@lab_staff_required
+def delete_block(request, block_id):
+    block = get_object_or_404(ScheduleBlock, pk=block_id, lab=request.lab)
+    block.delete()
+    messages.success(request, "Bloqueo eliminado. Esas horas vuelven a ofrecerse.")
+    return redirect("panel_blocks")
 
 
 @lab_staff_required

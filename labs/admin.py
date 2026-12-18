@@ -1,11 +1,17 @@
 from django.contrib import admin
 
-from .models import DemoEvent, Lab, LabMember, Nurse, NurseSchedule, NurseTimeOff, OpeningHours
+from .models import DemoEvent, Lab, LabMember, Nurse, NurseSchedule, NurseTimeOff, OpeningHours, ScheduleBlock
 
 
 class OpeningHoursInline(admin.TabularInline):
     model = OpeningHours
     extra = 0
+
+
+class ScheduleBlockInline(admin.TabularInline):
+    model = ScheduleBlock
+    extra = 0
+    fields = ["date", "starts", "ends", "reason"]
 
 
 class LabMemberInline(admin.TabularInline):
@@ -18,7 +24,7 @@ class LabMemberInline(admin.TabularInline):
 class LabAdmin(admin.ModelAdmin):
     list_display = ["name", "slug", "phone", "is_active"]
     prepopulated_fields = {"slug": ["name"]}
-    inlines = [OpeningHoursInline, LabMemberInline]
+    inlines = [OpeningHoursInline, ScheduleBlockInline, LabMemberInline]
     fieldsets = [
         (None, {"fields": ["name", "slug", "is_active", "business", "home_visits", "phone", "whatsapp",
                            "whatsapp_phone_number_id"]}),
@@ -27,7 +33,8 @@ class LabAdmin(admin.ModelAdmin):
         ("Fonasa", {"fields": ["fonasa_level", "fonasa_bonus_from_price"]}),
         ("Demo", {"fields": ["show_online_payment", "track_visits"]}),
         ("Home visits", {"fields": ["latitude", "longitude", "visit_base_fee_clp", "visit_fee_per_km_clp",
-                                    "max_visit_km", "booking_days_ahead", "min_notice_hours"]}),
+                                    "max_visit_km", "booking_days_ahead", "min_notice_hours", "slot_minutes",
+                                    "open_on_holidays"]}),
         ("Routing", {"fields": ["service_base_min", "service_per_tube_min", "service_container_min",
                                 "travel_speed_kmh", "detour_factor", "max_sample_age_min", "drop_off_min",
                                 "lab_return_ratio", "min_lab_minutes", "discount_share",

@@ -957,3 +957,48 @@ class CarWashTests(TestCase):
         order.refresh_from_db()
         self.assertTrue(order.is_booked)
         self.assertEqual(order.service_minutes, 80)
+
+
+class ClosureTests(TestCase):
+    """Public holidays and the business's own blocks take their hours out of the offer."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        cls.lab = Lab.objects.get(slug="biodata")
+        Lab.objects.filter(pk=cls.lab.pk).update(min_notice_hours=0, booking_days_ahead=7)
+        OpeningHours.objects.filter(lab=cls.lab).delete()
+        OpeningHours.objects.bulk_create(OpeningHours(lab=cls.lab, weekday=d, opens=time(9), closes=time(14))
+                                         for d in range(7))
+
+    def now(self):
+        return timezone.make_aware(datetime(2026, 12, 21, 6, 0))
+
+    def days(self, **kwargs):
+        lab = Lab.objects.get(pk=self.lab.pk)
+        return {d.date: [timezone.localtime(s).hour for s in d.slots] for d in slots.available_slots(lab, now=self.now(), **kwargs)}
+
+    def test_holidays_are_closed_unless_the_lab_opens(self):
+        self.assertNotIn(date(2026, 12, 25), self.days())
+        self.assertIn(date(2026, 12, 24), self.days())
+        Lab.objects.filter(pk=self.lab.pk).update(open_on_holidays=True)
+        self.assertIn(date(2026, 12, 25), self.days())
+
+    def test_blocks_close_a_day_or_some_hours(self):
+        from labs.models import ScheduleBlock
+        ScheduleBlock.objects.create(lab=self.lab, date=date(2026, 12, 22))
+        ScheduleBlock.objects.create(lab=self.lab, date=date(2026, 12, 23), starts=time(10), ends=time(12))
+        days = self.days()
+        self.assertNotIn(date(2026, 12, 22), days)
+        self.assertEqual(days[date(2026, 12, 23)], [9, 12, 13])
+
+    def test_center_bookings_cannot_run_into_a_block(self):
+        from labs.models import ScheduleBlock
+        Lab.objects.filter(pk=self.lab.pk).update(home_visits=False, slot_minutes=30, service_base_min=90)
+        ScheduleBlock.objects.create(lab=self.lab, date=date(2026, 12, 23), starts=time(11), ends=time(12))
+        lab = Lab.objects.get(pk=self.lab.pk)
+        order = Order.objects.create(lab=lab, status=Order.Status.READY, visit_fee_clp=0,
+                                     coverage=Coverage.objects.filter(lab=lab).first())
+        day = next(d for d in slots.available_slots(lab, now=self.now(), order=order) if d.date == date(2026, 12, 23))
+        starts = [timezone.localtime(s).strftime("%H:%M") for s in day.slots]
+        self.assertEqual(starts, ["09:00", "09:30", "12:00", "12:30"])

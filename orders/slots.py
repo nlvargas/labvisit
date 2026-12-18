@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import Count
 from django.utils import timezone
 
+from labs.holidays import HOLIDAYS
 from labs.models import Lab
 
 from routing import planner
@@ -87,20 +88,44 @@ def _step(lab):
     return SLOT if lab.home_visits else timedelta(minutes=lab.slot_minutes or 60)
 
 
-def _candidates(lab, now):
+def closures(lab, first, last):
+    """Days off and blocked windows between two dates: {day: None} closes the whole day, {day: [(start, end)]}
+    closes parts of it."""
+    closed = {}
+    if not lab.open_on_holidays:
+        for day in HOLIDAYS:
+            if first <= day <= last:
+                closed[day] = None
+    for block in lab.blocks.filter(date__gte=first, date__lte=last):
+        if block.whole_day or closed.get(block.date, []) is None:
+            closed[block.date] = None
+        else:
+            closed.setdefault(block.date, []).append(block.window())
+    return closed
+
+
+def overlaps(windows, start, end):
+    return any(a < end and start < b for a, b in windows or [])
+
+
+def _candidates(lab, now, closed=None):
     step = _step(lab)
     hours = {}
     for block in lab.opening_hours.all():
         hours.setdefault(block.weekday, []).append(block)
     earliest = now + timedelta(hours=lab.min_notice_hours)
     today = timezone.localdate(now)
+    if closed is None:
+        closed = closures(lab, today, today + timedelta(days=lab.booking_days_ahead))
     for offset in range(lab.booking_days_ahead + 1):
         day = today + timedelta(days=offset)
+        if day in closed and closed[day] is None:
+            continue
         for block in hours.get(day.weekday(), []):
             start = timezone.make_aware(datetime.combine(day, block.opens))
             end = timezone.make_aware(datetime.combine(day, block.closes))
             while start + step <= end:
-                if start >= earliest:
+                if start >= earliest and not overlaps(closed.get(day), start, start + step):
                     yield start
                 start += step
 
@@ -118,8 +143,10 @@ def available_slots(lab, now=None, exclude_order=None, order=None, day=None):
     that day is computed."""
     now = now or timezone.now()
     taken = _taken(lab, exclude_order)
+    today = timezone.localdate(now)
+    closed = closures(lab, today, today + timedelta(days=lab.booking_days_ahead))
     by_day = {}
-    for start in _candidates(lab, now):
+    for start in _candidates(lab, now, closed):
         if day is None or timezone.localdate(start) == day:
             by_day.setdefault(timezone.localdate(start), []).append(start)
     days = []
@@ -128,13 +155,13 @@ def available_slots(lab, now=None, exclude_order=None, order=None, day=None):
             offers = planner.offers_for_day(lab, slot_day, starts, order=order, exclude_order=exclude_order,
                                             now=now, taken=taken)
         else:
-            offers = _center_offers(lab, slot_day, starts, order, exclude_order)
+            offers = _center_offers(lab, slot_day, starts, order, exclude_order, closed.get(slot_day))
         if offers:
             days.append(Day(slot_day, offers))
     return days
 
 
-def _center_offers(lab, day, starts, order, exclude_order):
+def _center_offers(lab, day, starts, order, exclude_order, blocked=None):
     """Clients come to the center: a booking takes its whole length, and at any minute there can be as many
     bookings as people working then."""
     shifts = [(start, end) for _, start, end in planner.shifts_for(lab, day)]
@@ -150,6 +177,8 @@ def _center_offers(lab, day, starts, order, exclude_order):
         begin = planner.minutes_of(start)
         end = begin + minutes
         if not any(a <= begin and end <= b for a, b in shifts):
+            continue
+        if overlaps(blocked, start, start + timedelta(minutes=minutes)):
             continue
         moments = [begin] + [a for a, _ in booked if begin < a < end]
         if all(sum(a <= m < b for a, b in booked) < sum(a <= m < b for a, b in shifts) for m in moments):

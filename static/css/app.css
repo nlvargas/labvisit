@@ -525,3 +525,14 @@ a.step:hover { color: var(--ink); }
   .lp-table-wrap { display: none; }
   .lp-size-cards { display: grid; }
 }
+
+/* Panel blocks */
+.block-form .field-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.block-form .field { flex: 1 1 200px; }
+.block-form input[type=date], .block-form input[type=time], .block-form input[name=reason] { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); font: inherit; }
+.block-whole { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; }
+.block-save { max-width: 200px; }
+.block-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.block-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.block-list li:last-child { border-bottom: 0; }
+.block-list .notice { margin: 6px 0 0; }
