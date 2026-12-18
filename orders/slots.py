@@ -58,18 +58,37 @@ def day_phrase(day, today=None):
     return f"el {long}"
 
 
-def hour_label(start):
+def hour_label(start, minutes=None):
     start = timezone.localtime(start)
-    return f"{start:%H:%M} a {start + SLOT:%H:%M}"
+    return f"{start:%H:%M} a {start + (timedelta(minutes=minutes) if minutes else SLOT):%H:%M}"
 
 
-def slot_label(start):
+def slot_label(start, minutes=None):
+    """Home visits get an arrival window; at the center (minutes given) the booking's own start and end."""
     local = timezone.localtime(start)
-    return (f"{WEEKDAYS_LONG[local.weekday()]} {local.day} de {MONTHS_LONG[local.month - 1]}, "
-            f"entre {local:%H:%M} y {local + SLOT:%H:%M}")
+    day = f"{WEEKDAYS_LONG[local.weekday()]} {local.day} de {MONTHS_LONG[local.month - 1]}"
+    if minutes:
+        return f"{day}, de {local:%H:%M} a {local + timedelta(minutes=minutes):%H:%M}"
+    return f"{day}, entre {local:%H:%M} y {local + SLOT:%H:%M}"
+
+
+def booked_minutes(order):
+    """How long a center booking lasts; None for home visits, which show an arrival window."""
+    if order.lab.home_visits:
+        return None
+    return order.service_minutes or estimate_minutes(order)
+
+
+def order_slot_label(order):
+    return slot_label(order.slot_start, booked_minutes(order)) if order.slot_start else ""
+
+
+def _step(lab):
+    return SLOT if lab.home_visits else timedelta(minutes=lab.slot_minutes or 60)
 
 
 def _candidates(lab, now):
+    step = _step(lab)
     hours = {}
     for block in lab.opening_hours.all():
         hours.setdefault(block.weekday, []).append(block)
@@ -80,10 +99,10 @@ def _candidates(lab, now):
         for block in hours.get(day.weekday(), []):
             start = timezone.make_aware(datetime.combine(day, block.opens))
             end = timezone.make_aware(datetime.combine(day, block.closes))
-            while start + SLOT <= end:
+            while start + step <= end:
                 if start >= earliest:
                     yield start
-                start += SLOT
+                start += step
 
 
 def _taken(lab, exclude_order=None):
@@ -105,11 +124,37 @@ def available_slots(lab, now=None, exclude_order=None, order=None, day=None):
             by_day.setdefault(timezone.localdate(start), []).append(start)
     days = []
     for slot_day, starts in by_day.items():
-        offers = planner.offers_for_day(lab, slot_day, starts, order=order, exclude_order=exclude_order, now=now,
-                                        taken=taken)
+        if lab.home_visits:
+            offers = planner.offers_for_day(lab, slot_day, starts, order=order, exclude_order=exclude_order,
+                                            now=now, taken=taken)
+        else:
+            offers = _center_offers(lab, slot_day, starts, order, exclude_order)
         if offers:
             days.append(Day(slot_day, offers))
     return days
+
+
+def _center_offers(lab, day, starts, order, exclude_order):
+    """Clients come to the center: a booking takes its whole length, and at any minute there can be as many
+    bookings as people working then."""
+    shifts = [(start, end) for _, start, end in planner.shifts_for(lab, day)]
+    if not shifts:
+        return []
+    minutes = estimate_minutes(order) if order is not None else lab.slot_minutes
+    booked = []
+    for other in planner.day_orders(lab, day, exclude=exclude_order or order):
+        begin = planner.minutes_of(other.slot_start)
+        booked.append((begin, begin + (other.service_minutes or estimate_minutes(other))))
+    offers = []
+    for start in starts:
+        begin = planner.minutes_of(start)
+        end = begin + minutes
+        if not any(a <= begin and end <= b for a, b in shifts):
+            continue
+        moments = [begin] + [a for a, _ in booked if begin < a < end]
+        if all(sum(a <= m < b for a, b in booked) < sum(a <= m < b for a, b in shifts) for m in moments):
+            offers.append(planner.Offer(start, minutes=minutes))
+    return offers
 
 
 def find_offer(days, start):

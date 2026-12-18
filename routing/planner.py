@@ -20,10 +20,11 @@ class Offer:
     discount_clp: int = 0
     extra_min: float | None = None
     standalone_min: float | None = None
+    minutes: int | None = None
 
     @property
     def end(self):
-        return self.start + timedelta(minutes=SLOT_MIN)
+        return self.start + timedelta(minutes=self.minutes or SLOT_MIN)
 
 
 def minutes_of(moment):

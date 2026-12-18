@@ -20,6 +20,7 @@ from .models import Order, OrderLine
 from .reader import FakeReader, shrink_image
 from .rut import format_rut
 from . import slots
+from .calendar import visit_ics
 from .search import suggest_exams
 from . import services
 from .services import build_quote, merge_prep, process_order
@@ -852,3 +853,50 @@ class IncludedVisitTests(TestCase):
         exams = self.client.get(reverse("exams", args=[order.public_id]))
         self.assertContains(exams, "Incluida")
         self.assertNotContains(exams, " km)")
+
+
+class ServiceDurationTests(TestCase):
+    """At the center a booking takes its services' length, and start times follow the lab's spacing."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        cls.lab = Lab.objects.get(slug="biodata")
+        Lab.objects.filter(pk=cls.lab.pk).update(home_visits=False, business=Lab.Business.PHYSIO, slot_minutes=30,
+                                                 service_base_min=0, min_notice_hours=0)
+        cls.lab.refresh_from_db()
+        cls.exam = Exam.objects.filter(lab=cls.lab).first()
+        Exam.objects.filter(pk=cls.exam.pk).update(duration_min=90)
+
+    def order(self):
+        order = Order.objects.create(lab=self.lab, status=Order.Status.READY, contact_phone="+56911112222",
+                                     coverage=Coverage.objects.filter(lab=self.lab).first(), visit_fee_clp=0)
+        services.add_exam(order, Exam.objects.get(pk=self.exam.pk))
+        return order
+
+    def test_long_booking_blocks_the_following_starts(self):
+        from routing.service import estimate_minutes
+        first = self.order()
+        self.assertEqual(estimate_minutes(first), 90)
+        day = slots.available_slots(self.lab, order=first)[1]
+        starts = day.slots
+        self.assertEqual((starts[1] - starts[0]).seconds, 30 * 60)
+        self.assertEqual((day.offers[0].end - day.offers[0].start).seconds, 90 * 60)
+        self.assertTrue(slots.book(first, starts[0]))
+        second = self.order()
+        again = next(d for d in slots.available_slots(self.lab, order=second) if d.date == day.date).slots
+        self.assertNotIn(starts[1], again)
+        self.assertNotIn(starts[2], again)
+        self.assertIn(starts[3], again)
+        self.assertIn(", de ", slots.order_slot_label(first))
+        ics = visit_ics(first, services.merge_prep([self.exam]))
+        self.assertIn("DTEND", ics)
+
+    def test_lab_exams_without_duration_keep_tube_timing(self):
+        Exam.objects.filter(pk=self.exam.pk).update(duration_min=None)
+        Lab.objects.filter(pk=self.lab.pk).update(service_base_min=10)
+        self.lab.refresh_from_db()
+        from routing.service import estimate_minutes
+        order = self.order()
+        self.assertGreaterEqual(estimate_minutes(order), 10)
+        self.assertLess(estimate_minutes(order), 30)

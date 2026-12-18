@@ -58,7 +58,10 @@ def due(now=None):
 def parameters(order, today):
     """Template body: {{1}} lab, {{2}} day and hour, {{3}} fasting, {{4}} link to the booking."""
     local = timezone.localtime(order.slot_start)
-    when = f"{slots.day_phrase(local.date(), today)}, entre {local:%H:%M} y {local + slots.SLOT:%H:%M}"
+    minutes = slots.booked_minutes(order)
+    window = (f"de {local:%H:%M} a {local + timedelta(minutes=minutes):%H:%M}" if minutes
+              else f"entre {local:%H:%M} y {local + slots.SLOT:%H:%M}")
+    when = f"{slots.day_phrase(local.date(), today)}, {window}"
     prep = merge_prep(list(order.selected_exams()))
     fasting = slots.fasting_start(order.slot_start, prep.fasting_hours)
     lab = order.lab

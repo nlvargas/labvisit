@@ -536,7 +536,7 @@ def _ask_slot(bot, conversation, day):
     conversation.state = State.AWAIT_SLOT
     offers = day.offers[:9]
     planner.log_offers(conversation.order, offers, Order.Channel.WHATSAPP)
-    rows = [(f"slot_{o.start.isoformat()}", slots.hour_label(o.start),
+    rows = [(f"slot_{o.start.isoformat()}", slots.hour_label(o.start, o.minutes),
              f"{clp(o.discount_clp)} menos en la visita" if o.discount_clp else "") for o in offers]
     rows.append(("other_day", "Otro día"))
     lab = conversation.lab
@@ -560,7 +560,7 @@ def _await_slot(bot, conversation, incoming, fresh):
                         order.public_id)
             saving = (f" Tienes {clp(order.visit_discount_clp)} de descuento en la visita por elegir una hora en ruta."
                       if order.visit_discount_clp else "")
-            return bot.text(f"Listo, tu {order.lab.vocab.visit} quedó reservada para el {slots.slot_label(start)}.{saving}\n\n"
+            return bot.text(f"Listo, tu {order.lab.vocab.visit} quedó reservada para el {slots.order_slot_label(order)}.{saving}\n\n"
                             f"Puedes revisar o cambiar tu solicitud aquí: {_order_url(order)}")
         bot.text("Esa hora ya no está disponible. Elige otra.")
     _ask_day(bot, conversation)

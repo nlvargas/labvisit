@@ -125,7 +125,7 @@ def order_detail(request, public_id):
         "quote": (services.build_quote(exams, order.coverage, order.visit_fee_clp, order.visit_discount_clp)
                   if order.coverage else None),
         "prep": services.merge_prep(exams),
-        "slot_label": slots.slot_label(order.slot_start) if order.slot_start else "",
+        "slot_label": slots.order_slot_label(order),
         "whatsapp_url": f"https://wa.me/{phone}" if phone else "",
         "maps_url": (f"https://www.google.com/maps/search/?api=1&query={order.latitude},{order.longitude}"
                      if order.latitude is not None else ""),

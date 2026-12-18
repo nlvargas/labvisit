@@ -34,6 +34,10 @@ class Exam(models.Model):
                                   related_name="exams", help_text="Tube this exam is drawn into.")
     fasting_hours = models.PositiveSmallIntegerField(default=0)
     prep_text = models.TextField(blank=True, help_text="Patient instructions other than fasting.")
+    duration_min = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Minutes this service takes. Leave empty for lab exams timed by tube.")
+    category = models.CharField(max_length=80, blank=True, help_text="Groups services on the price list.")
+    description = models.CharField(max_length=240, blank=True)
     active = models.BooleanField(default=True)
 
     class Meta:

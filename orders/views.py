@@ -290,7 +290,7 @@ def _quote_context(order, exams, booking_form=None, log_offers=True):
         "prep": prep,
         "days": days,
         "has_deals": any(day.best_discount for day in days),
-        "slot_label": slots.slot_label(order.slot_start) if order.slot_start else "",
+        "slot_label": slots.order_slot_label(order),
         "booking_form": booking_form or _booking_form(order),
         "progress": visit_progress(order),
     }
@@ -398,7 +398,7 @@ def visit_progress(order, now=None):
 def visit_status(request, public_id):
     order = _order(request, public_id)
     return render(request, "orders/partials/visit_progress.html",
-                  {"order": order, "progress": visit_progress(order), "slot_label": slots.slot_label(order.slot_start) if order.slot_start else ""})
+                  {"order": order, "progress": visit_progress(order), "slot_label": slots.order_slot_label(order)})
 
 
 @require_POST

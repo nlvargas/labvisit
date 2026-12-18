@@ -1,8 +1,8 @@
-from datetime import timezone as dt_timezone
+from datetime import timedelta, timezone as dt_timezone
 
 from django.utils import timezone
 
-from .slots import SLOT
+from .slots import SLOT, booked_minutes
 
 
 def _escape(text):
@@ -12,7 +12,8 @@ def _escape(text):
 def visit_ics(order, prep):
     """An iCalendar event for the visit, with an alarm when the fast starts."""
     start = order.slot_start.astimezone(dt_timezone.utc)
-    end = start + SLOT
+    minutes = booked_minutes(order)
+    end = start + (timedelta(minutes=minutes) if minutes else SLOT)
     fmt = "%Y%m%dT%H%M%SZ"
     lab = order.lab
     title = f"{lab.vocab.service.capitalize()}{' a domicilio' if lab.home_visits else ''} · {lab.name}"

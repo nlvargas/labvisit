@@ -52,6 +52,8 @@ class Lab(models.Model):
     visit_fee_per_km_clp = models.PositiveIntegerField(default=500)
     max_visit_km = models.FloatField(default=25, help_text="Addresses farther than this are out of the coverage area.")
     booking_days_ahead = models.PositiveSmallIntegerField(default=7)
+    slot_minutes = models.PositiveSmallIntegerField(
+        default=60, help_text="Minutes between bookable start times when clients come to the center.")
     min_notice_hours = models.PositiveSmallIntegerField(default=2, help_text="Earliest a visit can be booked from now.")
 
     service_base_min = models.PositiveSmallIntegerField(default=10, help_text="Minutes per visit before counting tubes.")

@@ -127,7 +127,8 @@ def _load_catalog(lab, name):
         exam, _ = Exam.objects.update_or_create(lab=lab, name=item["name"], defaults={
             "synonyms": "\n".join(item.get("synonyms", [])), "sample_type": item.get("sample_type", "other"),
             "fasting_hours": item.get("fasting_hours", 0), "prep_text": item.get("prep_text", ""),
-            "fonasa_code": "", "container": None, "active": True,
+            "fonasa_code": "", "container": None, "active": True, "duration_min": item.get("duration_min"),
+            "category": item.get("category", ""), "description": item.get("description", ""),
         })
         for coverage, amount in item["prices"].items():
             Price.objects.update_or_create(exam=exam, coverage=coverages[coverage], defaults={"amount_clp": amount})
