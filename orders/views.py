@@ -401,6 +401,22 @@ def visit_status(request, public_id):
                   {"order": order, "progress": visit_progress(order), "slot_label": slots.slot_label(order.slot_start) if order.slot_start else ""})
 
 
+@require_POST
+def pay(request, public_id):
+    """Demo payment: records the chosen method and amount without charging anything."""
+    order = _order(request, public_id)
+    if not (order.lab.show_online_payment and order.is_booked):
+        raise Http404
+    method = request.POST.get("method")
+    if order.paid_at is None and method in Order.PaymentMethod.values:
+        quote = services.build_quote(list(order.selected_exams()), order.coverage, order.visit_fee_clp,
+                                     order.visit_discount_clp)
+        order.paid_at, order.payment_method, order.paid_clp = timezone.now(), method, quote.total_clp
+        order.save(update_fields=["paid_at", "payment_method", "paid_clp"])
+        logger.info("Order %s: demo payment with %s", order.public_id, method)
+    return redirect(reverse("schedule", args=[order.public_id]) + "#payment")
+
+
 @require_GET
 def calendar_event(request, public_id):
     order = _order(request, public_id)

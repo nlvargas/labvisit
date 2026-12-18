@@ -24,6 +24,11 @@ class Order(models.Model):
         COMPLETED = "completed", "Realizada"
         CANCELLED = "cancelled", "Cancelada"
 
+    class PaymentMethod(models.TextChoices):
+        CARD = "card", "Webpay"
+        MERCADOPAGO = "mercadopago", "Mercado Pago"
+        TRANSFER = "transfer", "Transferencia"
+
     class Channel(models.TextChoices):
         WEB = "web", "Web"
         WHATSAPP = "whatsapp", "WhatsApp"
@@ -68,6 +73,9 @@ class Order(models.Model):
     nudge_sent_at = models.DateTimeField(null=True, blank=True, help_text="WhatsApp sent to finish an abandoned booking.")
     schedule_seen_at = models.DateTimeField(null=True, blank=True, help_text="First time the patient saw the hours.")
     eta_at = models.DateTimeField(null=True, blank=True, help_text="Expected arrival, set when the nurse heads out.")
+    paid_at = models.DateTimeField(null=True, blank=True, help_text="Demo online payment; nothing is charged.")
+    payment_method = models.CharField(max_length=12, choices=PaymentMethod.choices, blank=True)
+    paid_clp = models.PositiveIntegerField(null=True, blank=True)
     staff_notes = models.TextField(blank=True)
     details_prefilled = models.BooleanField(default=False, help_text="Coverage or address copied from the patient's last booking.")
     created_at = models.DateTimeField(auto_now_add=True)

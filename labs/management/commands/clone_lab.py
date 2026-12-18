@@ -13,7 +13,7 @@ from labs.models import FONTS, Lab, OpeningHours
 COPIED = [
     "visit_base_fee_clp", "visit_fee_per_km_clp", "max_visit_km", "booking_days_ahead", "min_notice_hours",
     "service_base_min", "service_per_tube_min", "service_container_min", "travel_speed_kmh", "detour_factor",
-    "fonasa_level", "fonasa_bonus_from_price",
+    "fonasa_level", "fonasa_bonus_from_price", "show_online_payment",
 ]
 CATALOGS = Path(__file__).resolve().parents[3] / "catalog" / "demo_catalogs"
 HOURS = re.compile(r"^(\d)(?:-(\d))?=(\d\d):(\d\d)-(\d\d):(\d\d)$")

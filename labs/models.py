@@ -100,7 +100,7 @@ class Lab(models.Model):
     track_visits = models.BooleanField(
         default=False, help_text="Record page visits and email opens (prospect demos).")
     show_online_payment = models.BooleanField(
-        default=False, help_text="Shows a 'Pagar en línea' button after booking. It doesn't charge anything yet.")
+        default=False, help_text="Shows a demo online payment after booking (Webpay, Mercado Pago, transfer). Nothing is charged.")
 
     @property
     def on_brand_color(self):

@@ -1,0 +1,52 @@
+{% load money static %}
+<section class="card pay" id="payment">
+{% if order.paid_at %}
+  <div class="pay-done">
+    <span class="pay-check" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <div>
+      <h2>Pago recibido</h2>
+      <p class="pay-receipt">{{ order.paid_clp|clp }} con {{ order.get_payment_method_display }} · {{ order.paid_at|date:"j \d\e F, H:i" }}</p>
+      <p class="muted small">Tu {{ order.lab.vocab.visit }} está pagada: no tienes que pagar nada {% if order.lab.home_visits %}en la visita{% else %}al llegar{% endif %}.</p>
+    </div>
+  </div>
+{% else %}
+  <div class="pay-head">
+    <h2>Paga en línea</h2>
+    <span class="pay-total">{{ quote.total_clp|clp }}</span>
+  </div>
+  <p class="muted small">Opcional. Si pagas ahora, no tienes que pagar nada {% if order.lab.home_visits %}en la visita{% else %}al llegar{% endif %}.</p>
+  <form method="post" action="{% url 'pay' order.public_id %}" data-pay>
+    {% csrf_token %}
+    <fieldset class="pay-methods">
+      <legend class="sr-only">Medio de pago</legend>
+      <label class="pay-method">
+        <input type="radio" name="method" value="card" checked>
+        <span class="pay-radio" aria-hidden="true"></span>
+        <span class="pay-text"><strong>Tarjeta de débito o crédito</strong><span>Pago con Webpay</span></span>
+        <span class="pay-chip pay-chip-lead"><img src="{% static 'img/pay/webpay.png' %}" alt="Webpay" class="logo-webpay"></span>
+        <span class="pay-brands">
+          <span class="pay-chip"><img src="{% static 'img/pay/redcompra.png' %}" alt="Redcompra" class="logo-redcompra"></span>
+          <span class="pay-chip"><img src="{% static 'img/pay/visa.png' %}" alt="Visa" class="logo-visa"></span>
+          <span class="pay-chip"><img src="{% static 'img/pay/mastercard.png' %}" alt="Mastercard" class="logo-mastercard"></span>
+          <span class="pay-chip"><img src="{% static 'img/pay/amex.png' %}" alt="American Express" class="logo-amex"></span>
+        </span>
+      </label>
+      <label class="pay-method">
+        <input type="radio" name="method" value="mercadopago">
+        <span class="pay-radio" aria-hidden="true"></span>
+        <span class="pay-text"><strong>Mercado Pago</strong><span>Con tu saldo o tarjetas guardadas</span></span>
+        <span class="pay-chip pay-chip-lead"><img src="{% static 'img/pay/mercadopago.png' %}" alt="Mercado Pago" class="logo-mercadopago"></span>
+      </label>
+      <label class="pay-method">
+        <input type="radio" name="method" value="transfer">
+        <span class="pay-radio" aria-hidden="true"></span>
+        <span class="pay-text"><strong>Transferencia bancaria</strong><span>Desde tu banco, con Khipu</span></span>
+        <span class="pay-chip pay-chip-lead"><img src="{% static 'img/pay/khipu.png' %}" alt="Khipu" class="logo-khipu"></span>
+      </label>
+    </fieldset>
+    <button type="submit" class="btn primary pay-btn"><span data-pay-label>Pagar {{ quote.total_clp|clp }}</span></button>
+  </form>
+  <p class="pay-secure"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Pago seguro · Demostración: no se hace ningún cobro.</p>
+{% endif %}
+</section>
+<script src="{% static 'js/pay.js' %}" defer></script>

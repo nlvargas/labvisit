@@ -27,6 +27,7 @@
           <span class="small muted">{% with n=order.exam_names|length %}{% if n == 1 %}1 {{ lab.vocab.item }}{% else %}{{ n }} {{ lab.vocab.items }}{% endif %}{% endwith %}{% if order.total_clp %} · {{ order.total_clp|clp }}{% endif %}{% if order.channel == "whatsapp" %} · WhatsApp{% endif %}</span>
         </span>
         <span class="badge badge-{{ order.visit_status }}">{{ order.get_visit_status_display }}</span>
+        {% if order.paid_at %}<span class="badge badge-paid">Pagada</span>{% endif %}
       </a>
     {% empty %}
       <p class="muted small">Sin {{ lab.vocab.visit }}s.</p>

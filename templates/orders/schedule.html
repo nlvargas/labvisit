@@ -37,13 +37,7 @@
   {% endif %}
 </section>
 
-{% if order.is_booked and order.lab.show_online_payment %}
-<section class="card">
-  <h2>Pago</h2>
-  <p class="muted small">Paga ahora con tarjeta o transferencia y no pagas nada en la visita.</p>
-  <button type="button" class="btn primary">Pagar en línea {{ quote.total_clp|clp }}</button>
-</section>
-{% endif %}
+{% if order.is_booked and order.lab.show_online_payment or order.paid_at %}{% include "orders/partials/payment.html" %}{% endif %}
 </div>
 
 <aside class="checkout-side">
@@ -57,6 +51,7 @@
       <tr><th>Total</th><th class="num" data-total>{{ quote.total_clp|clp }}</th></tr>
     </tfoot>
   </table>
+  {% if order.paid_at %}<p class="small paid-note">Pagado en línea con {{ order.get_payment_method_display }}</p>{% endif %}
   {% if quote.missing_prices %}<p class="muted small">Algunos precios los confirma {{ order.lab.name }}.</p>{% endif %}
   <p class="muted small">{% include "orders/partials/where.html" %}</p>
   <p class="small"><a href="{% url 'exams' order.public_id %}">Ver detalle o cambiar</a></p>

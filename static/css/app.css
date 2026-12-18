@@ -363,3 +363,59 @@ a.step:hover { color: var(--ink); }
   .btn-icon { padding: 12px; }
   .btn-icon svg { width: 20px; height: 20px; }
 }
+
+/* Demo online payment */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pay-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pay-head h2 { margin: 0; }
+.pay-total { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pay .muted.small { margin: 4px 0 0; }
+.pay-methods { border: 0; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
+.pay-method { position: relative; display: grid; grid-template-columns: 20px 1fr auto; align-items: center; column-gap: 12px; row-gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.pay-method:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.pay-method input { position: absolute; opacity: 0; pointer-events: none; }
+.pay-method:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--brand) 5%, white); box-shadow: inset 0 0 0 1px var(--accent); }
+.pay-method:has(input:focus-visible) { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.pay-radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #b9c1c4; display: grid; place-items: center; background: #fff; }
+.pay-method:has(input:checked) .pay-radio { border-color: var(--accent); }
+.pay-method:has(input:checked) .pay-radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.pay-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.pay-text strong { font-size: 15px; }
+.pay-text span { font-size: 13px; color: var(--muted); }
+.pay-chip { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-width: 46px; padding: 0 8px; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-sizing: border-box; }
+.pay-chip img { display: block; width: auto; }
+.pay-chip-lead { height: 36px; min-width: 76px; }
+.pay-brands { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 6px; }
+.logo-webpay { height: 17px; }
+.logo-mercadopago { height: 24px; }
+.logo-khipu { height: 19px; }
+.logo-redcompra { height: 14px; }
+.logo-visa { height: 11px; }
+.logo-mastercard { height: 20px; }
+.logo-amex { height: 16px; }
+.pay-btn { margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; }
+.pay-btn[aria-busy="true"] { opacity: .85; cursor: progress; }
+.pay-btn[aria-busy="true"]::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: pay-spin .7s linear infinite; }
+@keyframes pay-spin { to { transform: rotate(360deg); } }
+.pay-secure { margin: 12px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+.pay-secure svg { vertical-align: -2px; margin-right: 5px; }
+.pay-done { display: flex; align-items: flex-start; gap: 14px; }
+.pay-done h2 { margin: 0 0 2px; }
+.pay-check { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #e6f4ec; color: #1d7a4b; }
+.pay-receipt { margin: 0; font-weight: 600; }
+.paid-note { color: #1d7a4b; font-weight: 600; }
+.badge-paid { background: #e6f4ec; color: #1d7a4b; }
+@media (max-width: 420px) {
+  .pay-method { padding: 12px; column-gap: 10px; }
+  .pay-chip-lead { min-width: 64px; }
+  .pay-brands { gap: 5px; }
+  .pay-brands .pay-chip { min-width: 0; padding: 0 6px; height: 28px; }
+  .pay-brands .logo-redcompra { height: 11px; }
+  .pay-brands .logo-visa { height: 9px; }
+  .pay-brands .logo-mastercard { height: 17px; }
+  .pay-brands .logo-amex { height: 13px; }
+  .pay-chip-lead { min-width: 0; height: 32px; padding: 0 7px; }
+  .logo-mercadopago { height: 18px; }
+  .logo-webpay { height: 14px; }
+  .logo-khipu { height: 16px; }
+}

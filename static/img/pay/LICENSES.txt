@@ -1,0 +1,3 @@
+Payment logos used on the demo payment card. The marks belong to their owners.
+- visa.png, mastercard.png, amex.png: rendered from payment-icons (svg/single), MPL-2.0, https://www.npmjs.com/package/payment-icons
+- webpay.png, redcompra.png, mercadopago.png, khipu.png: from chile_iconos, MIT, Copyright (c) 2020 Hector Oliveros, https://github.com/Eitol/chile_iconos

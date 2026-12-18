@@ -6,6 +6,7 @@
 <section class="card">
   {% if order.is_booked %}
     <span class="badge badge-{{ order.visit_status }}">{{ order.get_visit_status_display }}</span>
+    {% if order.paid_at %}<span class="badge badge-paid">Pagada en línea</span>{% endif %}
     <h1>{{ slot_label|capfirst }}</h1>
   {% else %}
     <span class="badge">Sin hora</span>
@@ -17,6 +18,7 @@
     {% if order.lab.home_visits %}<dt>Dirección</dt><dd>{{ order.address }}{% if order.apartment %}, {{ order.apartment }}{% endif %}{% if order.address_notes %}<br><span class="small muted">{{ order.address_notes }}</span>{% endif %}{% if maps_url %}<br><a class="small" href="{{ maps_url }}" target="_blank" rel="noopener">Abrir en Google Maps</a>{% endif %}</dd>{% endif %}
     <dt>Previsión</dt><dd>{{ order.coverage_label|default:"Sin elegir" }}</dd>
     {% if order.doctor_name %}<dt>Médico</dt><dd>{{ order.doctor_name }}{% if order.doctor_rut %} · {{ order.doctor_rut }}{% endif %}</dd>{% endif %}
+    {% if order.paid_at %}<dt>Pago</dt><dd>{{ order.paid_clp|clp }} con {{ order.get_payment_method_display }} · {{ order.paid_at|date:"j \d\e F, H:i" }}</dd>{% endif %}
     <dt>Canal</dt><dd>{{ order.get_channel_display }}{% if order.file %} · <a href="{% url 'panel_order_file' order.public_id %}" target="_blank">Ver orden médica</a>{% endif %}</dd>
   </dl>
   {% if order.lab.home_visits %}{% include "panel/partials/map.html" %}{% endif %}
