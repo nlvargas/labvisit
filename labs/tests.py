@@ -51,6 +51,21 @@ class CloneLabTests(TestCase):
         self.assertContains(response, "labs/beatlab.png")
         self.assertContains(response, "family=Raleway")
 
+    def test_center_with_its_own_catalog_and_hours(self):
+        from django.core.management import call_command
+        from catalog.models import Coverage
+        from labs.models import Lab
+        call_command("seed_demo", "--slug", "demo", "--name", "Demo", stdout=open("/dev/null", "w"))
+        call_command("clone_lab", "vetdemo", "--name", "Vet", "--color", "#563199", "--lat", "-33.03", "--lng", "-71.56",
+                     "--business", "vet", "--center", "--catalog", "vet", "--hours", "0-4=08:00-20:00", "5=09:00-14:00",
+                     stdout=open("/dev/null", "w"))
+        lab = Lab.objects.get(slug="vetdemo")
+        self.assertEqual((lab.business, lab.home_visits, lab.visit_base_fee_clp), ("vet", False, 0))
+        self.assertEqual(lab.single_coverage, Coverage.objects.get(lab=lab, name="Particular"))
+        self.assertTrue(lab.exams.filter(name="Consulta general", active=True).exists())
+        self.assertFalse(lab.exams.filter(name="Hemograma", fonasa_code__gt="").exists())
+        self.assertEqual(sorted(lab.opening_hours.values_list("weekday", flat=True)), [0, 1, 2, 3, 4, 5])
+
 
 @override_settings(LAB_HOST_SUFFIXES=[".lab.compile.cl", ".localhost"], ALLOWED_HOSTS=["*"])
 class DemoTrackingTests(TestCase):

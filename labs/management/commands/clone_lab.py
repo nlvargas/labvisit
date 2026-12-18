@@ -1,3 +1,8 @@
+import json
+import re
+from datetime import time
+from pathlib import Path
+
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
@@ -10,6 +15,8 @@ COPIED = [
     "service_base_min", "service_per_tube_min", "service_container_min", "travel_speed_kmh", "detour_factor",
     "fonasa_level", "fonasa_bonus_from_price",
 ]
+CATALOGS = Path(__file__).resolve().parents[3] / "catalog" / "demo_catalogs"
+HOURS = re.compile(r"^(\d)(?:-(\d))?=(\d\d):(\d\d)-(\d\d):(\d\d)$")
 
 
 class Command(BaseCommand):
@@ -33,10 +40,16 @@ class Command(BaseCommand):
                             help="Defaults to the source lab's.")
         parser.add_argument("--center", action="store_true",
                             help="Patients come to the center: no address, routes or visit fee.")
+        parser.add_argument("--catalog", default="",
+                            help="Services, prices and settings from catalog/demo_catalogs/<name>.json instead of "
+                                 "the source lab's catalog.")
+        parser.add_argument("--hours", nargs="+", default=[],
+                            help="Opening hours instead of the source lab's, e.g. 0-4=09:00-19:00 5=09:00-14:00 "
+                                 "(0 is Monday).")
 
     @transaction.atomic
     def handle(self, *args, slug, name, source, color, font, corners, logo_static, lat, lng, phone, address,
-               website, business=None, center=False, **options):
+               website, business=None, center=False, catalog="", hours=(), **options):
         src = Lab.objects.filter(slug=source).first()
         if src is None:
             raise CommandError(f"No lab '{source}'")
@@ -49,8 +62,15 @@ class Command(BaseCommand):
             "business": business or src.business, "home_visits": src.home_visits and not center,
         })
         lab.opening_hours.all().delete()
-        OpeningHours.objects.bulk_create(OpeningHours(lab=lab, weekday=h.weekday, opens=h.opens, closes=h.closes)
-                                         for h in src.opening_hours.all())
+        OpeningHours.objects.bulk_create(_parse_hours(lab, hours) if hours else
+                                         (OpeningHours(lab=lab, weekday=h.weekday, opens=h.opens, closes=h.closes)
+                                          for h in src.opening_hours.all()))
+        if catalog:
+            exams, coverages = _load_catalog(lab, catalog)
+            self.stdout.write(self.style.SUCCESS(
+                f"Lab '{slug}' {'created' if created else 'updated'} with catalog '{catalog}': {exams} services, "
+                f"{coverages} coverages, {lab.opening_hours.count()} opening days. {lab.public_url}"))
+            return
         coverages = {}
         for cov in Coverage.objects.filter(lab=src):
             coverages[cov.pk], _ = Coverage.objects.update_or_create(
@@ -75,3 +95,41 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Lab '{slug}' {'created' if created else 'updated'} from '{source}': {exams} exams, "
             f"{len(coverages)} coverages, {lab.opening_hours.count()} opening days. {lab.public_url}"))
+
+
+def _parse_hours(lab, specs):
+    blocks = []
+    for spec in specs:
+        match = HOURS.match(spec)
+        if not match:
+            raise CommandError(f"Bad hours '{spec}', expected like 0-4=09:00-19:00")
+        first, last, oh, om, ch, cm = match.groups()
+        for weekday in range(int(first), int(last or first) + 1):
+            blocks.append(OpeningHours(lab=lab, weekday=weekday, opens=time(int(oh), int(om)),
+                                       closes=time(int(ch), int(cm))))
+    return blocks
+
+
+def _load_catalog(lab, name):
+    path = CATALOGS / f"{name}.json"
+    if not path.exists():
+        raise CommandError(f"No catalog {path}")
+    data = json.loads(path.read_text())
+    for field, value in data.get("settings", {}).items():
+        setattr(lab, field, value)
+    lab.save()
+    coverages = {}
+    for position, cov in enumerate(data["coverages"]):
+        coverages[cov["name"]], _ = Coverage.objects.update_or_create(
+            lab=lab, name=cov["name"], defaults={"kind": cov["kind"], "position": position, "active": True})
+    Coverage.objects.filter(lab=lab).exclude(name__in=coverages).update(active=False)
+    for item in data["services"]:
+        exam, _ = Exam.objects.update_or_create(lab=lab, name=item["name"], defaults={
+            "synonyms": "\n".join(item.get("synonyms", [])), "sample_type": item.get("sample_type", "other"),
+            "fasting_hours": item.get("fasting_hours", 0), "prep_text": item.get("prep_text", ""),
+            "fonasa_code": "", "container": None, "active": True,
+        })
+        for coverage, amount in item["prices"].items():
+            Price.objects.update_or_create(exam=exam, coverage=coverages[coverage], defaults={"amount_clp": amount})
+    Exam.objects.filter(lab=lab).exclude(name__in=[item["name"] for item in data["services"]]).update(active=False)
+    return len(data["services"]), len(coverages)

@@ -1,0 +1,28 @@
+{
+  "settings": {
+    "visit_base_fee_clp": 0, "visit_fee_per_km_clp": 0, "min_notice_hours": 2,
+    "service_base_min": 30, "service_per_tube_min": 0, "service_container_min": 0
+  },
+  "coverages": [{"name": "Particular", "kind": "private"}],
+  "services": [
+    {"name": "Consulta general", "synonyms": ["consulta", "control sano", "chequeo", "atención"], "prices": {"Particular": 25000}},
+    {"name": "Control post consulta", "synonyms": ["control", "revisión"], "prices": {"Particular": 15000}},
+    {"name": "Consulta de especialidad", "synonyms": ["especialista", "dermatología", "cardiología", "traumatología", "oftalmología"], "prices": {"Particular": 38000}},
+    {"name": "Consulta de urgencia", "synonyms": ["urgencia", "emergencia"], "prices": {"Particular": 40000}},
+    {"name": "Vacuna óctuple (perros)", "synonyms": ["vacuna", "óctuple", "séxtuple", "vacuna perro"], "prices": {"Particular": 20000}},
+    {"name": "Vacuna antirrábica", "synonyms": ["rabia", "vacuna"], "prices": {"Particular": 15000}},
+    {"name": "Vacuna triple felina", "synonyms": ["vacuna gato", "triple felina", "vacuna"], "prices": {"Particular": 20000}},
+    {"name": "Desparasitación", "synonyms": ["antiparasitario", "pulgas", "parásitos"], "prices": {"Particular": 10000}},
+    {"name": "Evaluación prequirúrgica", "synonyms": ["cirugía", "esterilización", "castración", "operación"], "prices": {"Particular": 30000},
+     "prep_text": "Trae los exámenes previos de tu mascota si los tienes."},
+    {"name": "Hemograma", "synonyms": ["examen de sangre", "perfil hematológico"], "sample_type": "blood", "prices": {"Particular": 22000}},
+    {"name": "Perfil bioquímico", "synonyms": ["examen de sangre", "bioquímico", "perfil renal", "perfil hepático"], "sample_type": "blood", "prices": {"Particular": 35000},
+     "prep_text": "Tu mascota debe venir con 8 horas de ayuno. Puede tomar agua."},
+    {"name": "Examen de orina", "synonyms": ["orina", "urianálisis"], "sample_type": "urine", "prices": {"Particular": 18000}},
+    {"name": "Citología", "synonyms": ["citología", "bulto", "nódulo"], "prices": {"Particular": 25000}},
+    {"name": "Ecografía abdominal", "synonyms": ["ecografía", "eco", "ultrasonido"], "prices": {"Particular": 40000},
+     "prep_text": "Tu mascota debe venir con 8 horas de ayuno. Puede tomar agua."},
+    {"name": "Radiografía", "synonyms": ["rayos", "rx", "placa"], "prices": {"Particular": 35000},
+     "prep_text": "El informe se entrega en 5 días."}
+  ]
+}

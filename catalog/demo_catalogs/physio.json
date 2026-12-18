@@ -1,0 +1,25 @@
+{
+  "settings": {
+    "visit_base_fee_clp": 0, "visit_fee_per_km_clp": 0, "max_visit_km": 20,
+    "service_base_min": 45, "service_per_tube_min": 0, "service_container_min": 0
+  },
+  "coverages": [{"name": "Particular", "kind": "private"}],
+  "services": [
+    {"name": "Evaluación kinesiológica", "synonyms": ["evaluación", "primera sesión", "evaluacion kine"], "prices": {"Particular": 25000},
+     "prep_text": "Ten a mano tu orden médica y tus exámenes o imágenes previas."},
+    {"name": "Sesión de kinesiología traumatológica", "synonyms": ["kinesiología motora", "kine motora", "rehabilitación", "lesión", "esguince", "fractura", "rodilla", "hombro"], "prices": {"Particular": 25000},
+     "prep_text": "Usa ropa cómoda."},
+    {"name": "Sesión de kinesiología respiratoria", "synonyms": ["kine respiratoria", "respiratoria", "bronquitis", "neumonía"], "prices": {"Particular": 25000}},
+    {"name": "Sesión de kinesiología pediátrica", "synonyms": ["kine infantil", "respiratoria infantil", "niño", "bebé", "lactante"], "prices": {"Particular": 28000},
+     "prep_text": "Idealmente, que el niño no coma durante la hora anterior a la sesión."},
+    {"name": "Sesión de kinesiología neurológica", "synonyms": ["neurológica", "acv", "parkinson"], "prices": {"Particular": 28000},
+     "prep_text": "Usa ropa cómoda."},
+    {"name": "Sesión de kinesiología para adulto mayor", "synonyms": ["adulto mayor", "geriátrica", "equilibrio", "caídas"], "prices": {"Particular": 25000},
+     "prep_text": "Usa ropa cómoda."},
+    {"name": "Sesión de kinesiología deportiva", "synonyms": ["deportiva", "deporte", "lesión deportiva"], "prices": {"Particular": 25000},
+     "prep_text": "Usa ropa deportiva."},
+    {"name": "Drenaje linfático", "synonyms": ["drenaje", "linfático", "edema"], "prices": {"Particular": 30000}},
+    {"name": "Pack 10 sesiones de kinesiología", "synonyms": ["pack", "10 sesiones", "diez sesiones"], "prices": {"Particular": 180000},
+     "prep_text": "Las 10 sesiones se agendan con tu kinesiólogo después de la primera visita."}
+  ]
+}
