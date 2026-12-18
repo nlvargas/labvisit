@@ -1,0 +1,63 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ lab.name }} · Precios{% endblock %}
+{% block panel %}
+<p class="small"><a href="{% url 'panel_agenda' %}">&larr; Agenda</a></p>
+<div class="agenda-head">
+  <div>
+    <h1>Precios y servicios</h1>
+    <p class="muted small">Lo que ven tus {{ lab.vocab.patient }}s al reservar. Edita aquí o trabaja en Excel y súbelo.</p>
+  </div>
+  <div class="price-tools">
+    <a class="chip" href="{% url 'panel_prices_export' %}">Descargar Excel</a>
+    <form method="post" action="{% url 'panel_prices_import' %}" enctype="multipart/form-data" class="upload-inline">
+      {% csrf_token %}
+      <label class="chip">Subir Excel<input type="file" name="file" accept=".xlsx" hidden onchange="this.form.submit()"></label>
+    </form>
+  </div>
+</div>
+
+<form method="post" class="card price-card">
+  {% csrf_token %}
+  <div class="price-filter"><input type="search" placeholder="Buscar servicio" data-price-filter aria-label="Buscar servicio"></div>
+  <div class="table-scroll">
+  <table class="price-table">
+    <thead>
+      <tr>
+        <th>Servicio</th>
+        <th>Categoría</th>
+        <th class="num">Duración<br><span class="muted">min</span></th>
+        {% for cov in coverages %}<th class="num">{{ cov.name }}</th>{% endfor %}
+        <th class="center">Activo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for exam, cells in table %}
+      <tr data-price-row="{{ exam.name|lower }} {{ exam.category|lower }}"{% if not exam.active %} class="inactive"{% endif %}>
+        <td><input name="name-{{ exam.pk }}" value="{{ exam.name }}" aria-label="Nombre" required></td>
+        <td><input name="category-{{ exam.pk }}" value="{{ exam.category }}" aria-label="Categoría" list="categories"></td>
+        <td class="num"><input name="duration-{{ exam.pk }}" value="{{ exam.duration_min|default_if_none:'' }}" inputmode="numeric" aria-label="Duración en minutos" class="short"></td>
+        {% for cov, amount in cells %}<td class="num"><input name="price-{{ exam.pk }}-{{ cov.pk }}" value="{{ amount|default_if_none:'' }}" inputmode="numeric" aria-label="Precio {{ cov.name }}" class="money"></td>{% endfor %}
+        <td class="center"><input type="checkbox" name="active-{{ exam.pk }}"{% if exam.active %} checked{% endif %} aria-label="Activo"></td>
+      </tr>
+      {% endfor %}
+      <tr class="new-row">
+        <td><input name="name-new" placeholder="Nuevo servicio" aria-label="Nombre del nuevo servicio"></td>
+        <td><input name="category-new" aria-label="Categoría" list="categories"></td>
+        <td class="num"><input name="duration-new" inputmode="numeric" class="short" aria-label="Duración en minutos"></td>
+        {% for cov in coverages %}<td class="num"><input name="price-new-{{ cov.pk }}" inputmode="numeric" class="money" aria-label="Precio {{ cov.name }}"></td>{% endfor %}
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <datalist id="categories">{% for exam, cells in table %}{% ifchanged exam.category %}{% if exam.category %}<option value="{{ exam.category }}">{% endif %}{% endifchanged %}{% endfor %}</datalist>
+  <p class="muted small">Deja un precio vacío si el servicio no se ofrece con esa tarifa. Los precios son en pesos, sin puntos.</p>
+  <button class="btn primary price-save">Guardar cambios</button>
+</form>
+<script>
+document.querySelector("[data-price-filter]").addEventListener("input", (event) => {
+  const q = event.target.value.trim().toLowerCase();
+  document.querySelectorAll("[data-price-row]").forEach((row) => { row.hidden = q && !row.dataset.priceRow.includes(q); });
+});
+</script>
+{% endblock %}

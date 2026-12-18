@@ -11,6 +11,7 @@
     {% if not this_week %}<a class="chip" href="{% url 'panel_agenda' %}">Hoy</a>{% endif %}
     <a class="chip" href="?week={{ next_week }}" aria-label="Semana siguiente">&rarr;</a>
     <a class="chip" href="{% url 'panel_metrics' %}?week={{ days.0.date.isoformat }}">Métricas</a>
+    <a class="chip" href="{% url 'panel_prices' %}">Precios</a>
   </nav>
 </div>
 

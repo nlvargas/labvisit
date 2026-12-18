@@ -1,12 +1,13 @@
 from datetime import timedelta
 
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from catalog.models import Coverage, Exam
+from catalog.models import Coverage, Exam, Price
 from labs.models import Lab, LabMember
 from orders import services, slots
 from orders.models import Order
@@ -171,3 +172,74 @@ class FunnelTests(TestCase):
         self.assertEqual((wa["nudged"], wa["nudged_booked"]), (1, 1))
         web = funnel(self.lab, today, today, Order.Channel.WEB)
         self.assertEqual([s["count"] for s in web["steps"]], [1, 1, 0, 0])
+
+
+class PriceListTests(TestCase):
+    setUpTestData = classmethod(PanelTests.setUpTestData.__func__)
+
+    def test_edit_in_the_panel(self):
+        self.assertEqual(self.client.get(reverse("panel_prices")).status_code, 302)
+        self.client.force_login(self.staff)
+        page = self.client.get(reverse("panel_prices"))
+        self.assertContains(page, "Precios y servicios")
+        hemo = Exam.objects.get(lab=self.lab, name="Hemograma")
+        fonasa = Coverage.objects.get(lab=self.lab, kind="fonasa")
+        data = {}
+        for exam in Exam.objects.filter(lab=self.lab):
+            data[f"name-{exam.pk}"] = exam.name
+            data[f"active-{exam.pk}"] = "on"
+            for price in exam.prices.all():
+                data[f"price-{exam.pk}-{price.coverage_id}"] = str(price.amount_clp)
+        data[f"price-{hemo.pk}-{fonasa.pk}"] = "4.990"
+        data[f"duration-{hemo.pk}"] = "15"
+        data["name-new"], data[f"price-new-{fonasa.pk}"], data["duration-new"] = "Perfil express", "9990", "20"
+        response = self.client.post(reverse("panel_prices"), data)
+        self.assertRedirects(response, reverse("panel_prices"))
+        hemo.refresh_from_db()
+        self.assertEqual(hemo.duration_min, 15)
+        self.assertEqual(Price.objects.get(exam=hemo, coverage=fonasa).amount_clp, 4990)
+        new = Exam.objects.get(lab=self.lab, name="Perfil express")
+        self.assertEqual((new.duration_min, new.prices.get(coverage=fonasa).amount_clp), (20, 9990))
+        data[f"duration-{hemo.pk}"] = "quince"
+        self.client.post(reverse("panel_prices"), {**data, "name-new": ""})
+        hemo.refresh_from_db()
+        self.assertEqual(hemo.duration_min, 15)
+
+    def test_excel_round_trip(self):
+        import io
+        from openpyxl import load_workbook
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("panel_prices_export"))
+        self.assertEqual(response["Content-Type"],
+                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        book = load_workbook(io.BytesIO(response.content))
+        sheet = book["Precios"]
+        header = [c.value for c in sheet[1]]
+        fonasa = Coverage.objects.get(lab=self.lab, kind="fonasa")
+        name_col, price_col = header.index("Servicio"), header.index(f"Precio {fonasa.name}")
+        duration_col, active_col = header.index("Duración (min)"), header.index("Activo")
+        for row in sheet.iter_rows(min_row=2):
+            if row[name_col].value == "Hemograma":
+                row[price_col].value, row[duration_col].value = "$5.500", 12
+        sheet.append(["Lavado premium", "Lavados", "Con cera", 90] + [None] * (len(header) - 4))
+        sheet.cell(sheet.max_row, price_col + 1).value = 25000
+        sheet.append(["Malo", "", "", "mucho"] + [None] * (len(header) - 4))
+        sheet.cell(1, len(header) + 1).value = "Comentario"
+        out = io.BytesIO()
+        book.save(out)
+        upload = SimpleUploadedFile("precios.xlsx", out.getvalue())
+        page = self.client.post(reverse("panel_prices_import"), {"file": upload}, follow=True)
+        self.assertContains(page, "nuevos")
+        self.assertContains(page, "Fila")
+        self.assertContains(page, "Comentario")
+        hemo = Exam.objects.get(lab=self.lab, name="Hemograma")
+        self.assertEqual((hemo.duration_min, hemo.prices.get(coverage=fonasa).amount_clp), (12, 5500))
+        premium = Exam.objects.get(lab=self.lab, name="Lavado premium")
+        self.assertEqual((premium.category, premium.duration_min), ("Lavados", 90))
+        self.assertFalse(Exam.objects.filter(lab=self.lab, name="Malo").exists())
+
+    def test_rejects_files_that_are_not_excel(self):
+        self.client.force_login(self.staff)
+        page = self.client.post(reverse("panel_prices_import"),
+                                {"file": SimpleUploadedFile("precios.xlsx", b"hola")}, follow=True)
+        self.assertContains(page, "No pudimos leer el archivo")

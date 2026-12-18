@@ -4,7 +4,8 @@ from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib import messages
-from django.http import FileResponse, Http404
+from django.db import transaction
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -16,7 +17,10 @@ from orders import services, slots
 from orders.models import Order
 from routing import planner
 
+from catalog.models import Exam, Price
+
 from . import metrics as week_metrics
+from . import prices as price_list
 from .access import lab_staff_required
 
 logger = logging.getLogger(__name__)
@@ -226,6 +230,95 @@ def metrics(request):
     return render(request, "panel/metrics.html", {
         "lab": lab, "m": week_metrics.week_metrics(lab, days), **_week_nav(start, days, today),
     })
+
+
+@lab_staff_required
+def prices(request):
+    lab = request.lab
+    covs, table = price_list.rows(lab)
+    if request.method == "POST":
+        errors = _save_prices(request.POST, lab, covs, [exam for exam, _ in table])
+        if not errors:
+            messages.success(request, "Precios guardados.")
+            return redirect("panel_prices")
+        for error in errors:
+            messages.error(request, error)
+        covs, table = price_list.rows(lab)
+    return render(request, "panel/prices.html", {"lab": lab, "coverages": covs, "table": table})
+
+
+def _int_or_none(value, label, errors):
+    value = (value or "").strip().replace(".", "").replace("$", "")
+    if not value:
+        return None
+    if not value.isdigit():
+        errors.append(f"{label}: '{value}' no es un número entero.")
+        return None
+    return int(value)
+
+
+def _save_prices(data, lab, covs, exams):
+    errors = []
+    with transaction.atomic():
+        targets = [(str(exam.pk), exam) for exam in exams]
+        if data.get("name-new", "").strip():
+            targets.append(("new", Exam(lab=lab, sample_type=Exam.SampleType.OTHER)))
+        names = {exam.name.strip().lower() for exam in exams}
+        for key, exam in targets:
+            name = data.get(f"name-{key}", exam.name).strip()
+            if not name:
+                errors.append("Cada servicio necesita un nombre.")
+                continue
+            if key == "new" and name.lower() in names:
+                errors.append(f"Ya existe un servicio llamado {name}.")
+                continue
+            exam.name = name[:160]
+            exam.category = data.get(f"category-{key}", exam.category).strip()[:80]
+            exam.duration_min = _int_or_none(data.get(f"duration-{key}"), name, errors)
+            exam.active = data.get(f"active-{key}") == "on" if key != "new" else True
+            exam.save()
+            for cov in covs:
+                amount = _int_or_none(data.get(f"price-{key}-{cov.pk}"), f"{name} ({cov.name})", errors)
+                if amount is None:
+                    Price.objects.filter(exam=exam, coverage=cov).delete()
+                else:
+                    Price.objects.update_or_create(exam=exam, coverage=cov, defaults={"amount_clp": amount})
+        if errors:
+            transaction.set_rollback(True)
+    return errors
+
+
+@lab_staff_required
+def prices_export(request):
+    content = price_list.export_workbook(request.lab)
+    response = HttpResponse(content, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    filename = f"precios-{request.lab.slug}-{timezone.localdate():%Y-%m-%d}.xlsx"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+@require_POST
+@lab_staff_required
+def prices_import(request):
+    upload = request.FILES.get("file")
+    if upload is None:
+        messages.error(request, "Elige un archivo Excel.")
+        return redirect("panel_prices")
+    if upload.size > 5 * 1024 * 1024:
+        messages.error(request, "El archivo pesa más de 5 MB.")
+        return redirect("panel_prices")
+    result = price_list.import_workbook(request.lab, upload.read())
+    if result.created or result.updated:
+        messages.success(request, f"Excel cargado: {result.updated} servicios actualizados y {result.created} nuevos.")
+    for error in result.errors[:10]:
+        messages.error(request, error)
+    if len(result.errors) > 10:
+        messages.error(request, f"Y {len(result.errors) - 10} filas más con errores.")
+    if result.ignored_columns:
+        messages.warning(request, "Columnas que no reconocimos y no se usaron: " + ", ".join(result.ignored_columns))
+    logger.info("Lab %s: price list upload, %d updated, %d created, %d errors", request.lab.slug, result.updated,
+                result.created, len(result.errors))
+    return redirect("panel_prices")
 
 
 def _patient_whatsapp(order, text):

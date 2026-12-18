@@ -419,3 +419,27 @@ a.step:hover { color: var(--ink); }
   .logo-webpay { height: 14px; }
   .logo-khipu { height: 16px; }
 }
+
+/* Panel price list */
+.notice + .notice { margin-top: 6px; }
+.notice-success { background: #e6f4ec; color: #1d7a4b; }
+.notice-error { background: #fbe9e7; color: var(--error); }
+.price-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.upload-inline { margin: 0; }
+.upload-inline .chip { display: inline-block; }
+.price-card { padding: 16px; }
+.price-filter input { width: 100%; max-width: 320px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); font: inherit; }
+.table-scroll { overflow-x: auto; margin-top: 12px; }
+.price-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.price-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .3px; color: var(--muted); padding: 6px 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.price-table td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.price-table .num { text-align: right; }
+.price-table .center { text-align: center; }
+.price-table input:not([type=checkbox]) { width: 100%; min-width: 120px; box-sizing: border-box; padding: 6px 8px; border: 1px solid transparent; border-radius: 6px; font: inherit; background: transparent; }
+.price-table input:not([type=checkbox]):hover { border-color: var(--line); }
+.price-table input:not([type=checkbox]):focus { border-color: var(--accent); background: #fff; outline: none; }
+.price-table input.short { min-width: 56px; width: 64px; text-align: right; }
+.price-table input.money { min-width: 84px; width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+.price-table tr.inactive td { opacity: .5; }
+.price-table .new-row td { background: color-mix(in srgb, var(--brand) 4%, white); }
+.price-save { max-width: 240px; }

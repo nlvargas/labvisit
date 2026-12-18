@@ -14,6 +14,7 @@ dependencies = [
     "pillow>=11.0",
     "whitenoise>=6.8",
     "django-storages[s3]>=1.14",
+    "openpyxl>=3.1.5",
 ]
 
 [dependency-groups]
