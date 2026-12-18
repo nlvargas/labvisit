@@ -900,3 +900,60 @@ class ServiceDurationTests(TestCase):
         order = self.order()
         self.assertGreaterEqual(estimate_minutes(order), 10)
         self.assertLess(estimate_minutes(order), 30)
+
+
+@override_settings(LAB_HOST_SUFFIXES=[".lab.compile.cl", ".localhost"], ALLOWED_HOSTS=["*"])
+class CarWashTests(TestCase):
+    """A business page with prices by vehicle size, and booking without health or RUT questions."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", "--slug", "demo", "--name", "Demo", stdout=open("/dev/null", "w"))
+        call_command("clone_lab", "lavado", "--name", "Lavado", "--color", "#0aa3dc", "--lat", "-33.41",
+                     "--lng", "-70.58", "--business", "carwash", "--catalog", "carwash", "--hours", "0-5=09:00-19:00",
+                     stdout=open("/dev/null", "w"))
+        Lab.objects.filter(slug="lavado").update(show_landing=True, headline="Lavado ecológico a domicilio",
+                                                 service_area="Las Condes y Vitacura", min_notice_hours=0,
+                                                 faq="¿Usan agua?\nNo, es un lavado en seco.")
+        cls.lab = Lab.objects.get(slug="lavado")
+
+    def get(self, url):
+        return self.client.get(url, HTTP_HOST="lavado.localhost")
+
+    def post(self, url, data=None):
+        return self.client.post(url, data or {}, HTTP_HOST="lavado.localhost")
+
+    def test_business_page_and_booking(self):
+        page = self.get("/")
+        self.assertContains(page, "Lavado ecológico a domicilio")
+        self.assertContains(page, "Combo Full Simple")
+        self.assertContains(page, "$22.990")
+        self.assertContains(page, "SUV o station wagon")
+        self.assertContains(page, "¿Usan agua?")
+        self.assertContains(self.get(reverse("booking_start")), "Elegir servicios")
+        silver = Exam.objects.get(lab=self.lab, name="Combo Full Silver")
+        response = self.post(reverse("start_manual"), {"service": silver.pk})
+        order = Order.objects.get(lab=self.lab)
+        self.assertEqual(list(order.selected_exams()), [silver])
+        details = self.get(response["Location"])
+        self.assertContains(details, "¿De qué tamaño es tu vehículo?")
+        self.assertContains(details, "¿Dónde está el vehículo?")
+        self.assertContains(details, "Grande · SUV o station wagon")
+        self.assertNotContains(details, "previsional")
+        grande = Coverage.objects.get(lab=self.lab, name="Grande")
+        self.post(reverse("order_details", args=[order.public_id]), {
+            "coverage": grande.pk, "address": "Av. Apoquindo 4000, Las Condes", "latitude": "-33.415",
+            "longitude": "-70.59", "phone_country": "56", "contact_phone": "12345678"})
+        order.refresh_from_db()
+        self.assertEqual(order.visit_fee_clp, 0)
+        exams = self.get(reverse("exams", args=[order.public_id]))
+        self.assertContains(exams, "$28.990")
+        self.assertContains(exams, "Vehículo grande.")
+        schedule = self.get(reverse("schedule", args=[order.public_id]))
+        self.assertNotContains(schedule, 'name="patient_rut"')
+        start = slots.available_slots(self.lab, exclude_order=order, order=order)[0].offers[0].start
+        response = self.post(reverse("book", args=[order.public_id]), {"slot": start.isoformat(), "patient_name": "Ana"})
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.assertTrue(order.is_booked)
+        self.assertEqual(order.service_minutes, 80)

@@ -121,7 +121,8 @@ def _load_catalog(lab, name):
     coverages = {}
     for position, cov in enumerate(data["coverages"]):
         coverages[cov["name"]], _ = Coverage.objects.update_or_create(
-            lab=lab, name=cov["name"], defaults={"kind": cov["kind"], "position": position, "active": True})
+            lab=lab, name=cov["name"], defaults={"kind": cov["kind"], "position": position, "active": True,
+                                                 "hint": cov.get("hint", "")})
     Coverage.objects.filter(lab=lab).exclude(name__in=coverages).update(active=False)
     for item in data["services"]:
         exam, _ = Exam.objects.update_or_create(lab=lab, name=item["name"], defaults={

@@ -107,6 +107,14 @@ class Order(models.Model):
         return str(self.coverage) if self.coverage else ""
 
     @property
+    def coverage_phrase(self):
+        label = self.coverage_label
+        if not label:
+            return ""
+        phrase = self.lab.vocab.coverage_phrase
+        return phrase.format(label.lower() if not phrase.startswith("Con") else label)
+
+    @property
     def awaiting_file(self):
         """Created from the web before its file arrived: the browser uploads it while the patient fills step 2."""
         return self.status == self.Status.PENDING and not self.file

@@ -312,7 +312,7 @@ def _ask_coverage(bot, conversation):
         _set_coverage(conversation, single)
         return _ask_location(bot, conversation)
     conversation.state = State.AWAIT_COVERAGE
-    bot.choices("¿Cuál es tu sistema previsional de salud?", "Elegir", _coverage_rows(conversation.lab))
+    bot.choices(conversation.lab.vocab.coverage_question, "Elegir", _coverage_rows(conversation.lab))
 
 
 def _match_isapre(text):
@@ -373,8 +373,8 @@ def _ask_location(bot, conversation):
         order.save(update_fields=["visit_fee_clp"])
         return _send_quote(bot, conversation)
     conversation.state = State.AWAIT_LOCATION
-    bot.location("¿Dónde te tomamos la muestra? Envíame la ubicación con el botón, o escribe la dirección "
-                 "con número y comuna si no estás ahí ahora.")
+    bot.location(f"{conversation.lab.vocab.address_question} Envíame la ubicación con el botón, o escribe la "
+                 "dirección con número y comuna si no estás ahí ahora.")
 
 
 def _set_point(order, lab, latitude, longitude):

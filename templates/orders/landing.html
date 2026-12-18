@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static money %}
+{% block title %}{{ lab.name }}{% if lab.headline %} · {{ lab.headline }}{% endif %}{% endblock %}
+{% block page_class %}page-landing{% endblock %}
+{% block hero %}
+<section class="lp-hero"{% if lab.hero_static %} style="--hero: url('{% static lab.hero_static %}')"{% endif %}>
+  <div class="wrap lp-hero-inner">
+    <div class="lp-hero-text">
+      <h1>{{ lab.headline|default:lab.vocab.title }}</h1>
+      {% if lab.about %}<p>{{ lab.about }}</p>{% endif %}
+      <div class="lp-cta">
+        <form method="post" action="{% url 'start_manual' %}">{% csrf_token %}<button class="btn lp-btn">Reservar hora</button></form>
+        <a class="btn lp-btn-ghost" href="#precios">Ver precios</a>
+      </div>
+      <ul class="lp-facts">
+        {% if lab.home_visits and lab.service_area %}<li>{{ lab.service_area }}</li>{% endif %}
+        {% for line in hours|slice:":1" %}<li>{{ line }}</li>{% endfor %}
+        <li>Confirmación inmediata por WhatsApp</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block content %}
+{% if lab.highlight_list %}
+<section class="lp-highlights">
+  {% for item in lab.highlight_list %}
+  <div class="lp-highlight"><span class="lp-tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{{ item }}</div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section id="precios" class="lp-section">
+  <h2 class="lp-title">Precios</h2>
+  <p class="muted lp-sub">Precios finales{% if lab.home_visits %}, con el traslado incluido{% endif %}. Elige un servicio y reserva tu hora en línea.</p>
+
+  {% for name, items in groups.items %}
+  <div class="lp-group">
+    <h3>{{ name }}</h3>
+    {% if name in by_size %}
+    <div class="lp-table-wrap">
+    <table class="lp-table">
+      <thead><tr><th>Servicio</th>{% for cov in coverages %}<th class="num">{{ cov.name }}{% if cov.hint %}<small>{{ cov.hint }}</small>{% endif %}</th>{% endfor %}<th></th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td><strong>{{ item.exam.name }}</strong>{% if item.exam.description %}<span class="lp-desc">{{ item.exam.description }}</span>{% endif %}{% if item.exam.duration_min %}<span class="lp-time">{{ item.exam.duration_min }} min aprox.</span>{% endif %}</td>
+          {% for amount in item.amounts %}<td class="num lp-price">{% if amount is not None %}{{ amount|clp }}{% else %}·{% endif %}</td>{% endfor %}
+          <td class="lp-book"><form method="post" action="{% url 'start_manual' %}">{% csrf_token %}<input type="hidden" name="service" value="{{ item.exam.pk }}"><button class="btn btn-small primary">Reservar</button></form></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="lp-cards lp-size-cards">
+      {% for item in items %}
+      <article class="lp-card">
+        <div>
+          <h4>{{ item.exam.name }}</h4>
+          {% if item.exam.description %}<p class="lp-desc">{{ item.exam.description }}</p>{% endif %}
+          {% if item.exam.duration_min %}<span class="lp-time">{{ item.exam.duration_min }} min aprox.</span>{% endif %}
+        </div>
+        <dl class="lp-sizes">{% for cov, amount in item.sizes %}<div><dt>{{ cov.name }}</dt><dd>{{ amount|clp }}</dd></div>{% endfor %}</dl>
+        <form method="post" action="{% url 'start_manual' %}">{% csrf_token %}<input type="hidden" name="service" value="{{ item.exam.pk }}"><button class="btn btn-small primary lp-wide">Reservar</button></form>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="lp-cards">
+      {% for item in items %}
+      <article class="lp-card">
+        <div>
+          <h4>{{ item.exam.name }}</h4>
+          {% if item.exam.description %}<p class="lp-desc">{{ item.exam.description }}</p>{% endif %}
+          {% if item.exam.duration_min %}<span class="lp-time">{{ item.exam.duration_min }} min aprox.</span>{% endif %}
+        </div>
+        <div class="lp-card-foot">
+          <span class="lp-price">{% if not item.flat %}Desde {% endif %}{{ item.from|clp }}</span>
+          <form method="post" action="{% url 'start_manual' %}">{% csrf_token %}<input type="hidden" name="service" value="{{ item.exam.pk }}"><button class="btn btn-small primary">Reservar</button></form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+<section class="lp-section">
+  <h2 class="lp-title">Cómo funciona</h2>
+  <ol class="lp-steps">
+    <li><span>1</span><strong>Reserva en línea</strong><p>Elige el servicio y una hora disponible. Te confirmamos de inmediato por WhatsApp.</p></li>
+    {% if lab.home_visits %}
+    <li><span>2</span><strong>Vamos donde estés</strong><p>Llegamos a tu casa u oficina{% if lab.service_area %} en {{ lab.service_area }}{% endif %}. Te avisamos cuando vamos en camino.</p></li>
+    {% else %}
+    <li><span>2</span><strong>Te esperamos</strong><p>{% if lab.address_line %}En {{ lab.address_line }}{% else %}En {{ lab.name }}{% endif %}, a la hora que elegiste.</p></li>
+    {% endif %}
+    <li><span>3</span><strong>Paga como prefieras</strong><p>{% if lab.show_online_payment %}En línea al reservar, o con tarjeta o transferencia cuando termines.{% else %}Con tarjeta o transferencia cuando termines.{% endif %}</p></li>
+  </ol>
+</section>
+
+<section class="lp-section lp-info">
+  {% if hours %}<div><h3>Horario</h3><ul>{% for line in hours %}<li>{{ line }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if lab.home_visits and lab.service_area %}<div><h3>Dónde atendemos</h3><p>{{ lab.service_area }}</p></div>{% endif %}
+  <div><h3>Contacto</h3><ul>
+    {% if lab.whatsapp_url %}<li><a href="{{ lab.whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a></li>{% endif %}
+    {% if lab.phone %}<li><a href="tel:{{ lab.phone|cut:' ' }}">{{ lab.phone }}</a></li>{% endif %}
+    {% if lab.instagram_url %}<li><a href="{{ lab.instagram_url }}" target="_blank" rel="noopener">Instagram</a></li>{% endif %}
+    {% if lab.address_line %}<li>{{ lab.address_line }}</li>{% endif %}
+  </ul></div>
+</section>
+
+{% if lab.faq_items %}
+<section class="lp-section">
+  <h2 class="lp-title">Preguntas frecuentes</h2>
+  <div class="lp-faq">
+    {% for question, answer in lab.faq_items %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="lp-final">
+  <h2>¿Listo para reservar?</h2>
+  <form method="post" action="{% url 'start_manual' %}">{% csrf_token %}<button class="btn primary">Reservar hora</button></form>
+</section>
+
+<div class="lp-sticky"><form method="post" action="{% url 'start_manual' %}">{% csrf_token %}<button class="btn primary">Reservar hora</button></form></div>
+{% endblock %}

@@ -19,7 +19,7 @@
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {% block header %}{% with lab=request.lab %}{% if lab %}
-  <div class="topbar">{% if lab.results_url %}<div class="wrap">
+  <div class="topbar">{% if lab.results_url and lab.vocab.results %}<div class="wrap">
     <span></span>
     <a class="tag" href="{{ lab.results_url }}" target="_blank" rel="noopener">{{ lab.vocab.results }}</a>
   </div>{% endif %}</div>
@@ -39,7 +39,7 @@
   </main>
   {% block footer %}{% if request.lab %}
   <footer class="sitefoot"><div class="wrap">
-    <span>{{ request.lab.name }}{% if request.lab.address_line %} · {{ request.lab.address_line }}{% endif %}{% if request.lab.phone %} · Call center <a href="tel:{{ request.lab.phone|cut:' '|cut:'('|cut:')'|cut:'-' }}">{{ request.lab.phone }}</a>{% endif %}</span>
+    <span>{{ request.lab.name }}{% if request.lab.address_line %} · {{ request.lab.address_line }}{% endif %}{% if request.lab.phone %} · {% if request.lab.business == "lab" %}Call center{% else %}Tel.{% endif %} <a href="tel:{{ request.lab.phone|cut:' '|cut:'('|cut:')'|cut:'-' }}">{{ request.lab.phone }}</a>{% endif %}</span>
     <span class="foot-links"><a href="https://compile.cl/privacidad" target="_blank" rel="noopener">Política de privacidad</a> · Desarrollado por <a href="https://compile.cl" target="_blank" rel="noopener">Compile</a></span>
   </div></footer>
   {% endif %}{% endblock %}

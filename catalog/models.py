@@ -60,6 +60,7 @@ class Coverage(models.Model):
 
     lab = models.ForeignKey(Lab, on_delete=models.CASCADE, related_name="coverages")
     name = models.CharField(max_length=80)
+    hint = models.CharField(max_length=120, blank=True, help_text="Shown beside the name, e.g. which vehicles are Grande.")
     kind = models.CharField(max_length=10, choices=Kind.choices)
     position = models.PositiveSmallIntegerField(default=0)
     active = models.BooleanField(default=True)

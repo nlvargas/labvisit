@@ -1,0 +1,249 @@
+{
+ "settings": {
+  "visit_base_fee_clp": 0,
+  "visit_fee_per_km_clp": 0,
+  "max_visit_km": 15,
+  "min_notice_hours": 3,
+  "booking_days_ahead": 14,
+  "service_base_min": 10,
+  "service_per_tube_min": 0,
+  "service_container_min": 0
+ },
+ "coverages": [
+  {
+   "name": "Mediano",
+   "kind": "private",
+   "hint": "sedán o hatchback"
+  },
+  {
+   "name": "Grande",
+   "kind": "private",
+   "hint": "SUV o station wagon"
+  },
+  {
+   "name": "Extra grande",
+   "kind": "private",
+   "hint": "camioneta o 7 asientos"
+  }
+ ],
+ "services": [
+  {
+   "name": "Combo Full Simple",
+   "category": "Lavado completo",
+   "description": "Exterior e interior, a mano y sin agua.",
+   "duration_min": 50,
+   "synonyms": [
+    "lavado completo",
+    "lavado full",
+    "lavado simple",
+    "full simple"
+   ],
+   "prices": {
+    "Mediano": 22990,
+    "Grande": 23990,
+    "Extra grande": 24990
+   }
+  },
+  {
+   "name": "Combo Full Silver",
+   "category": "Lavado completo",
+   "description": "Exterior, interior y cera protectora.",
+   "duration_min": 70,
+   "synonyms": [
+    "con cera",
+    "encerado",
+    "full silver"
+   ],
+   "prices": {
+    "Mediano": 27990,
+    "Grande": 28990,
+    "Extra grande": 29990
+   }
+  },
+  {
+   "name": "Combo Full Pre-Venta",
+   "category": "Lavado completo",
+   "description": "Exterior, interior, cera y tapices. Ideal antes de vender.",
+   "duration_min": 180,
+   "synonyms": [
+    "pre venta",
+    "preventa",
+    "lavado de tapiz completo"
+   ],
+   "prices": {
+    "Mediano": 78990,
+    "Grande": 84990,
+    "Extra grande": 89990
+   }
+  },
+  {
+   "name": "Pulido",
+   "category": "Lavado completo",
+   "description": "Pulido de carrocería para recuperar el brillo.",
+   "duration_min": 180,
+   "synonyms": [
+    "pulido de carrocería",
+    "pulir"
+   ],
+   "prices": {
+    "Mediano": 107990,
+    "Grande": 113990,
+    "Extra grande": 118990
+   }
+  },
+  {
+   "name": "Lavado de asientos (2 corridas)",
+   "category": "Tapicería",
+   "duration_min": 90,
+   "synonyms": [
+    "asientos",
+    "tapiz",
+    "tapices"
+   ],
+   "prices": {
+    "Mediano": 34990,
+    "Grande": 34990,
+    "Extra grande": 34990
+   }
+  },
+  {
+   "name": "Lavado de asientos (3 corridas)",
+   "category": "Tapicería",
+   "duration_min": 120,
+   "synonyms": [
+    "asientos 3 corridas",
+    "tapiz"
+   ],
+   "prices": {
+    "Mediano": 40990,
+    "Grande": 40990,
+    "Extra grande": 40990
+   }
+  },
+  {
+   "name": "Lavado de alfombras (2 corridas)",
+   "category": "Tapicería",
+   "duration_min": 60,
+   "synonyms": [
+    "alfombras",
+    "pisos"
+   ],
+   "prices": {
+    "Mediano": 34990,
+    "Grande": 34990,
+    "Extra grande": 34990
+   }
+  },
+  {
+   "name": "Lavado de alfombras (3 corridas)",
+   "category": "Tapicería",
+   "duration_min": 80,
+   "synonyms": [
+    "alfombras 3 corridas"
+   ],
+   "prices": {
+    "Mediano": 40990,
+    "Grande": 40990,
+    "Extra grande": 40990
+   }
+  },
+  {
+   "name": "Limpieza de cielo",
+   "category": "Tapicería",
+   "duration_min": 60,
+   "synonyms": [
+    "techo",
+    "cielo"
+   ],
+   "prices": {
+    "Mediano": 35990,
+    "Grande": 35990,
+    "Extra grande": 35990
+   }
+  },
+  {
+   "name": "Silla de niño",
+   "category": "Tapicería",
+   "duration_min": 40,
+   "synonyms": [
+    "silla de auto",
+    "silla bebé"
+   ],
+   "prices": {
+    "Mediano": 17990,
+    "Grande": 17990,
+    "Extra grande": 17990
+   }
+  },
+  {
+   "name": "Lavado de tablero",
+   "category": "Tapicería",
+   "duration_min": 20,
+   "synonyms": [
+    "tablero",
+    "consola"
+   ],
+   "prices": {
+    "Mediano": 16990,
+    "Grande": 16990,
+    "Extra grande": 16990
+   }
+  },
+  {
+   "name": "Lavado de motor",
+   "category": "Otros servicios",
+   "duration_min": 40,
+   "synonyms": [
+    "motor"
+   ],
+   "prices": {
+    "Mediano": 30990,
+    "Grande": 30990,
+    "Extra grande": 30990
+   }
+  },
+  {
+   "name": "Pulido de focos",
+   "category": "Otros servicios",
+   "duration_min": 40,
+   "synonyms": [
+    "focos",
+    "foco opaco"
+   ],
+   "prices": {
+    "Mediano": 30990,
+    "Grande": 30990,
+    "Extra grande": 30990
+   }
+  },
+  {
+   "name": "Sanitización",
+   "category": "Otros servicios",
+   "duration_min": 30,
+   "synonyms": [
+    "desinfección",
+    "sanitizar",
+    "olor"
+   ],
+   "prices": {
+    "Mediano": 23990,
+    "Grande": 23990,
+    "Extra grande": 23990
+   }
+  },
+  {
+   "name": "Grabado de patente",
+   "category": "Otros servicios",
+   "duration_min": 20,
+   "synonyms": [
+    "patente",
+    "grabado de vidrios"
+   ],
+   "prices": {
+    "Mediano": 19990,
+    "Grande": 19990,
+    "Extra grande": 19990
+   }
+  }
+ ]
+}

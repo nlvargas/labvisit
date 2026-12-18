@@ -21,9 +21,9 @@ TEXTS = {
     State.REVIEW_EXAMS: "Te quedó pendiente confirmar tus exámenes. Respóndeme cuando quieras y seguimos.",
     State.AWAIT_COVERAGE: "Te quedó pendiente contarme tu previsión de salud. Respóndeme cuando quieras y seguimos.",
     State.AWAIT_ISAPRE: "Te quedó pendiente contarme tu isapre. Respóndeme cuando quieras y seguimos.",
-    State.AWAIT_LOCATION: "Te quedó pendiente la dirección donde te tomamos la muestra. Respóndeme cuando quieras y "
+    State.AWAIT_LOCATION: "Te quedó pendiente la dirección de tu visita. Respóndeme cuando quieras y "
                           "seguimos.",
-    State.AWAIT_ADDRESS: "Te quedó pendiente la dirección donde te tomamos la muestra. Respóndeme cuando quieras y "
+    State.AWAIT_ADDRESS: "Te quedó pendiente la dirección de tu visita. Respóndeme cuando quieras y "
                          "seguimos.",
     State.CONFIRM_ADDRESS: "Te quedó pendiente confirmar la dirección. Respóndeme cuando quieras y seguimos.",
     State.AWAIT_DAY: "Te quedó pendiente elegir el día de la visita. Respóndeme cuando quieras y seguimos.",

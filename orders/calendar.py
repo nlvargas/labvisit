@@ -25,7 +25,8 @@ def visit_ics(order, prep):
     alarms = []
     if prep.fasting_hours:
         alarms.append((prep.fasting_hours * 60, f"Desde ahora no comas: ayuno de {prep.fasting_hours} horas"))
-    alarms.append((60, f"En una hora llegamos a tomar tu muestra ({lab.name})" if lab.home_visits
+    alarms.append((60, (f"En una hora llegamos a tomar tu muestra ({lab.name})" if lab.business == "lab"
+                        else f"En una hora llegamos ({lab.name})") if lab.home_visits
                    else f"En una hora es tu hora en {lab.name}"))
     body = [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//labvisit//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",

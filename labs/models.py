@@ -20,6 +20,7 @@ FONTS = {
     "outfit": ("Outfit", "Outfit:wght@400;500;600;700"),
     "jakarta": ("Plus Jakarta Sans", "Plus+Jakarta+Sans:wght@400;500;600;700"),
     "dm-sans": ("DM Sans", "DM+Sans:wght@400;500;600;700"),
+    "mulish": ("Mulish", "Mulish:wght@400;600;700;800"),
 }
 
 
@@ -32,6 +33,7 @@ class Lab(models.Model):
         LAB = "lab", "Laboratorio clínico"
         VET = "vet", "Veterinaria"
         PHYSIO = "physio", "Kinesiología"
+        CARWASH = "carwash", "Lavado de autos"
 
     name = models.CharField(max_length=120)
     slug = models.SlugField(unique=True, help_text="The lab's subdomain, for example 'biodata'.")
@@ -86,6 +88,15 @@ class Lab(models.Model):
     tagline = models.CharField(max_length=120, blank=True, help_text="Small line under the name, for example the legal name.")
     address_line = models.CharField(max_length=200, blank=True, help_text="Shown in the footer.")
     website_url = models.URLField(blank=True)
+    show_landing = models.BooleanField(
+        default=False, help_text="Home page with the business, its prices and a Reservar button, before booking.")
+    headline = models.CharField(max_length=120, blank=True, help_text="Big line at the top of the business page.")
+    about = models.TextField(blank=True, help_text="Business page: a short paragraph about the business.")
+    highlights = models.TextField(blank=True, help_text="Business page: one selling point per line.")
+    service_area = models.CharField(max_length=200, blank=True, help_text="Where home visits go, e.g. Las Condes, Vitacura.")
+    faq = models.TextField(blank=True, help_text="Question on one line, answer on the next, a blank line between them.")
+    hero_static = models.CharField(max_length=200, blank=True, help_text="Static path of the business page photo.")
+    instagram_url = models.URLField(blank=True)
     results_url = models.URLField(blank=True, help_text="Link to the lab's results portal, shown at the top.")
     fonasa_level = models.PositiveSmallIntegerField(
         null=True, blank=True, choices=[(1, "Nivel 1"), (2, "Nivel 2"), (3, "Nivel 3")],
@@ -136,7 +147,7 @@ class Lab(models.Model):
 
     @property
     def details_title(self):
-        parts = [] if self.single_coverage else ["Previsión"]
+        parts = [] if self.single_coverage else [self.vocab.coverage_label]
         if self.home_visits:
             parts.append("dirección")
         return " y ".join(parts).capitalize() if parts else "Tus datos"
@@ -161,6 +172,19 @@ class Lab(models.Model):
     @property
     def pill(self):
         return "3px" if self.corners == self.Corners.SQUARE else "999px"
+
+    @property
+    def faq_items(self):
+        items = []
+        for block in self.faq.strip().split("\n\n"):
+            lines = [line.strip() for line in block.strip().splitlines() if line.strip()]
+            if len(lines) >= 2:
+                items.append((lines[0], " ".join(lines[1:])))
+        return items
+
+    @property
+    def highlight_list(self):
+        return [line.strip() for line in self.highlights.splitlines() if line.strip()]
 
     @property
     def whatsapp_url(self):

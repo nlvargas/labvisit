@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from catalog.models import Exam
+from catalog.models import Coverage, Exam, Price
 from routing import planner
 
 from . import jobs, services, slots
@@ -72,6 +72,49 @@ def _lines_context(order):
 
 
 def start(request):
+    lab = _lab(request)
+    if lab.show_landing and request.method == "GET":
+        return landing(request, lab)
+    return booking_start(request)
+
+
+def landing(request, lab):
+    """The business page: what it offers and at what price, with a Reservar button on every service."""
+    coverages = list(Coverage.objects.filter(lab=lab, active=True).order_by("position", "id"))
+    prices = {(p.exam_id, p.coverage_id): p.amount_clp for p in Price.objects.filter(exam__lab=lab, exam__active=True)}
+    groups = {}
+    for exam in Exam.objects.filter(lab=lab, active=True).order_by("id"):
+        amounts = [prices.get((exam.pk, c.pk)) for c in coverages]
+        if not any(a is not None for a in amounts):
+            continue
+        flat = len({a for a in amounts if a is not None}) == 1
+        groups.setdefault(exam.category or "Servicios", []).append(
+            {"exam": exam, "amounts": amounts, "flat": flat, "from": min(a for a in amounts if a is not None),
+             "sizes": [(c, a) for c, a in zip(coverages, amounts) if a is not None]})
+    for items in groups.values():
+        items.sort(key=lambda item: (item["from"], item["exam"].name))
+    by_size = {name: items for name, items in groups.items() if any(not i["flat"] for i in items)}
+    return render(request, "orders/landing.html", {
+        "lab": lab, "coverages": coverages, "groups": groups, "by_size": by_size,
+        "hours": _hours_summary(lab),
+    })
+
+
+def _hours_summary(lab):
+    days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+    by_hours = {}
+    for block in lab.opening_hours.order_by("weekday", "opens"):
+        by_hours.setdefault((block.opens, block.closes), []).append(block.weekday)
+    lines = []
+    for (opens, closes), weekdays in sorted(by_hours.items(), key=lambda item: item[1][0]):
+        name = (f"{days[weekdays[0]]} a {days[weekdays[-1]].lower()}"
+                if len(weekdays) > 1 and weekdays == list(range(weekdays[0], weekdays[-1] + 1))
+                else ", ".join(days[d] for d in weekdays))
+        lines.append(f"{name}: {opens:%H:%M} a {closes:%H:%M}")
+    return lines
+
+
+def booking_start(request):
     lab = _lab(request)
     form = OrderUploadForm(request.POST or None, request.FILES or None)
     wants_json = "application/json" in request.headers.get("Accept", "")
@@ -136,8 +179,12 @@ def _expire_upload(order):
 
 @require_POST
 def start_manual(request):
-    order = Order.objects.create(lab=_lab(request), status=Order.Status.READY)
-    logger.info("Order %s: started without a file", order.public_id)
+    lab = _lab(request)
+    order = Order.objects.create(lab=lab, status=Order.Status.READY)
+    service = Exam.objects.filter(lab=lab, active=True, pk=request.POST.get("service") or 0).first()
+    if service is not None:
+        services.add_exam(order, service)
+    logger.info("Order %s: started without a file%s", order.public_id, f", with {service.name}" if service else "")
     return redirect("order", public_id=order.public_id)
 
 
@@ -263,12 +310,14 @@ def add_exam(request, public_id, exam_id):
 
 def _details_missing(lab):
     if lab.home_visits:
-        return "Cuéntanos cómo vas a pagar y dónde te tomamos la muestra."
+        if lab.business == "lab":
+            return "Cuéntanos cómo vas a pagar y dónde te tomamos la muestra."
+        return "Completa tus datos y la dirección para continuar."
     return "Completa tus datos para continuar."
 
 
 def _needs_patient(order):
-    return not order.patient_name or not order.patient_rut_valid
+    return not order.patient_name or (order.lab.vocab.ask_rut and not order.patient_rut_valid)
 
 
 def _booking_form(order):
@@ -343,7 +392,8 @@ def book(request, public_id):
             order.save(update_fields=["contact_phone"])
         if form.ask_patient:
             order.patient_name = form.cleaned_data["patient_name"]
-            order.patient_rut, order.patient_rut_valid = form.cleaned_data["patient_rut"], True
+            if "patient_rut" in form.cleaned_data:
+                order.patient_rut, order.patient_rut_valid = form.cleaned_data["patient_rut"], True
             order.save(update_fields=["patient_name", "patient_rut", "patient_rut_valid"])
             logger.info("Order %s: patient typed name and RUT", order.public_id)
         if start and slots.book(order, start):

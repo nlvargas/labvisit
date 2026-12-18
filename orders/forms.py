@@ -58,6 +58,9 @@ class OrderDetailsForm(forms.ModelForm):
         self.lab = lab
         self.fields["coverage"].queryset = Coverage.objects.filter(lab=lab, active=True)
         self.fields["coverage"].empty_label = None
+        self.fields["coverage"].label = lab.vocab.coverage_question
+        self.fields["coverage"].label_from_instance = lambda c: f"{c.name} · {c.hint}" if c.hint else c.name
+        self.fields["address"].label = lab.vocab.address_question
         self.isapre_ids = [str(c.pk) for c in self.fields["coverage"].queryset if c.kind == "isapre"]
         self.require_all = require_all
         self.fields["coverage"].required = require_all and lab.single_coverage is None
@@ -178,15 +181,17 @@ class BookingForm(forms.Form):
             self.fields.update(phone_fields())
         if ask_patient:
             # Asked only when the order didn't give us a name and a valid RUT (or there was no order).
+            ask_rut = words.ask_rut if words else True
             self.fields["patient_name"] = forms.CharField(
                 label=words.name_label if words else "Nombre completo del paciente", max_length=160,
                 error_messages={"required": "Escribe el nombre."},
                 widget=forms.TextInput(attrs={"autocomplete": "name", "placeholder": "Nombre y apellidos"}))
-            self.fields["patient_rut"] = forms.CharField(
-                label=words.rut_label if words else "RUT del paciente", max_length=20,
-                error_messages={"required": "Escribe el RUT."},
-                widget=forms.TextInput(attrs={"placeholder": "12.345.678-5", "autocapitalize": "characters",
-                                              "data-rut": ""}))
+            if ask_rut:
+                self.fields["patient_rut"] = forms.CharField(
+                    label=words.rut_label if words else "RUT del paciente", max_length=20,
+                    error_messages={"required": "Escribe el RUT."},
+                    widget=forms.TextInput(attrs={"placeholder": "12.345.678-5", "autocapitalize": "characters",
+                                                  "data-rut": ""}))
 
     def clean_patient_rut(self):
         rut = format_rut(self.cleaned_data["patient_rut"])
