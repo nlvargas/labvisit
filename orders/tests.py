@@ -837,3 +837,18 @@ class CenterModeTests(TestCase):
         self.assertRedirects(response, reverse("exams", args=[order.public_id]))
         order.refresh_from_db()
         self.assertEqual(order.coverage.kind, "fonasa")
+
+
+class IncludedVisitTests(TestCase):
+    def test_free_home_visit_reads_included(self):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        lab = Lab.objects.get(slug="biodata")
+        Lab.objects.filter(pk=lab.pk).update(visit_base_fee_clp=0, visit_fee_per_km_clp=0)
+        self.client.post(reverse("start_manual"))
+        order = Order.objects.get()
+        Order.objects.filter(pk=order.pk).update(coverage=Coverage.objects.filter(lab=lab).first(), visit_fee_clp=0,
+                                                 address="Av. Irarrázaval 3000", latitude=-33.45, longitude=-70.6)
+        services.add_exam(order, Exam.objects.filter(lab=lab).first())
+        exams = self.client.get(reverse("exams", args=[order.public_id]))
+        self.assertContains(exams, "Incluida")
+        self.assertNotContains(exams, " km)")

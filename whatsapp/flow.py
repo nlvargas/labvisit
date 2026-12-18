@@ -478,9 +478,10 @@ def _send_quote(bot, conversation, found=""):
     prep = services.merge_prep(exams)
     lines = [f"• {line.exam.name}: {clp(line.amount_clp) if line.amount_clp is not None else 'a confirmar'}"
              for line in quote.lines]
-    distance = f" ({order.distance_km:.1f} km)".replace(".", ",") if order.distance_km is not None else ""
+    distance = (f" ({order.distance_km:.1f} km)".replace(".", ",")
+                if order.distance_km is not None and quote.visit_fee_clp else "")
     if lab.home_visits:
-        lines.append(f"• Visita a domicilio{distance}: {clp(quote.visit_fee_clp)}")
+        lines.append(f"• Visita a domicilio{distance}: {clp(quote.visit_fee_clp) if quote.visit_fee_clp else 'incluida'}")
     prep_lines = ([f"• Ayuno de {prep.fasting_hours} horas. Puedes tomar agua."] if prep.fasting_hours
                   else ["• No necesitas ayuno."] if lab.business == "lab" else []) + [f"• {text}" for text in prep.instructions]
     place = (f"\n\nVisita en: {found}. Si no es correcta, escribe «cambiar dirección»." if found else "")

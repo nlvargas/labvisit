@@ -52,7 +52,7 @@
   <table class="quote">
     <tfoot>
       <tr class="subtotal"><td>{% with n=quote.lines|length %}{% if n == 1 %}1 {{ order.lab.vocab.item }}{% else %}{{ n }} {{ order.lab.vocab.items }}{% endif %}{% endwith %}</td><td class="num">{{ quote.exams_clp|clp }}</td></tr>
-      {% if order.lab.home_visits %}<tr class="subtotal"><td>Visita a domicilio</td><td class="num">{{ quote.visit_fee_clp|clp }}</td></tr>{% endif %}
+      {% if order.lab.home_visits %}<tr class="subtotal"><td>Visita a domicilio</td><td class="num">{% if quote.visit_fee_clp %}{{ quote.visit_fee_clp|clp }}{% else %}Incluida{% endif %}</td></tr>{% endif %}
       <tr class="subtotal deal-row" data-discount-row{% if not quote.visit_discount_clp %} hidden{% endif %}><td>Descuento por horario en ruta</td><td class="num" data-discount>−{{ quote.visit_discount_clp|clp }}</td></tr>
       <tr><th>Total</th><th class="num" data-total>{{ quote.total_clp|clp }}</th></tr>
     </tfoot>
