@@ -85,7 +85,8 @@ TIME_ZONE = "America/Santiago"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+# Absolute, so pages served under itinera.compile.cl/<slug>/ still load assets from /static/.
+STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
@@ -95,7 +96,7 @@ STORAGES = {
 if DEBUG:
     STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}
 
-MEDIA_URL = "media/"
+MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 # order photos and PDFs go to a private bucket in production; links expire after 5 minutes
@@ -147,6 +148,11 @@ JOBS_BACKEND = env("JOBS_BACKEND", default="sync")
 # where patients open a lab's pages; {slug} is the lab subdomain
 INTERNAL_IPS_TRACKING = env.list("INTERNAL_IPS_TRACKING", default=[])
 LAB_URL_TEMPLATE = env("LAB_URL_TEMPLATE", default="https://{slug}.lab.compile.cl")
+# itinera.compile.cl/<slug> reaches the app through a Cloudflare Worker that forwards to this subdomain, which
+# then reads the lab from the path. With LAB_PATH_BASE set (https://itinera.compile.cl), pages on the old
+# <slug>.lab.compile.cl addresses redirect there.
+LAB_PATH_HOST_SLUG = env("LAB_PATH_HOST_SLUG", default="app")
+LAB_PATH_BASE = env("LAB_PATH_BASE", default="").rstrip("/")
 
 WHATSAPP_BACKEND = env("WHATSAPP_BACKEND", default="console")
 WHATSAPP_ACCESS_TOKEN = env("WHATSAPP_ACCESS_TOKEN", default="")

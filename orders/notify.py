@@ -4,7 +4,6 @@ import logging
 from datetime import timedelta
 
 from django.conf import settings
-from django.urls import reverse
 from django.utils import timezone
 
 from .models import Order
@@ -35,7 +34,7 @@ def send_booking_confirmation(order_pk, client=None):
 
 
 def resume_url(order):
-    return order.lab.public_url + reverse("resume", args=[order.public_id])
+    return order.lab.absolute_url("resume", order.public_id)
 
 
 def nudges_due(now=None):

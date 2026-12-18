@@ -1,11 +1,17 @@
 import secrets
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from django.urls import get_script_prefix, reverse
 from django.utils.functional import cached_property
 
 from .vocab import vocab
+
+# First path segments that belong to the itinera.compile.cl site or to the app, so no business can use them.
+RESERVED_SLUGS = {"app", "www", "email", "img", "index", "static", "media", "admin", "panel", "track", "whatsapp",
+                  "order", "reservar", "api"}
 
 
 FONTS = {
@@ -194,6 +200,17 @@ class Lab(models.Model):
     @property
     def public_url(self):
         return settings.LAB_URL_TEMPLATE.format(slug=self.slug).rstrip("/")
+
+    def absolute_url(self, name, *args):
+        """Full link to one of the lab's pages, right whether or not this request came in by path."""
+        path, prefix = reverse(name, args=args), get_script_prefix()
+        if prefix != "/" and path.startswith(prefix):
+            path = "/" + path[len(prefix):]
+        return self.public_url + path
+
+    def clean(self):
+        if self.slug in RESERVED_SLUGS:
+            raise ValidationError({"slug": "Esa dirección está reservada. Elige otra."})
 
 
 class OpeningHours(models.Model):

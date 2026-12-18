@@ -5,7 +5,6 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import IntegrityError
-from django.urls import reverse
 from django.utils import timezone
 
 from catalog.insurers import ISAPRES
@@ -494,7 +493,7 @@ def _send_quote(bot, conversation, found=""):
 
 
 def _order_url(order):
-    return order.lab.public_url + reverse("schedule", args=[order.public_id])
+    return order.lab.absolute_url("schedule", order.public_id)
 
 
 def _ask_day(bot, conversation):

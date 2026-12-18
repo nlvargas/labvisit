@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from catalog.models import Coverage, Exam, Price, SampleContainer
-from labs.models import FONTS, Lab, OpeningHours
+from labs.models import FONTS, RESERVED_SLUGS, Lab, OpeningHours
 
 # Settings copied from the source lab besides its catalog: fees, booking rules and how Fonasa prices are built.
 COPIED = [
@@ -55,6 +55,8 @@ class Command(BaseCommand):
             raise CommandError(f"No lab '{source}'")
         if slug == source:
             raise CommandError("The copy needs its own slug")
+        if slug in RESERVED_SLUGS:
+            raise CommandError(f"'{slug}' is reserved for the itinera.compile.cl site or the app")
         lab, created = Lab.objects.update_or_create(slug=slug, defaults={
             "name": name, "brand_color": color, "font": font, "corners": corners, "logo_static": logo_static,
             "latitude": lat, "longitude": lng, "phone": phone, "address_line": address, "website_url": website,

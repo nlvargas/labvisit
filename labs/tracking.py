@@ -36,6 +36,8 @@ def is_internal(request):
 
 
 def cookie_domain(request):
+    if getattr(request, "path_based", False):
+        return None
     host = request.get_host().split(":")[0]
     for suffix in settings.LAB_HOST_SUFFIXES:
         if host.endswith(suffix) and suffix.count(".") > 1:

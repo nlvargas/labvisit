@@ -102,3 +102,56 @@ class DemoTrackingTests(TestCase):
         self.client.cookies["itn_internal"] = "1"
         self.client.get("/", HTTP_HOST="beatlab.lab.compile.cl", HTTP_USER_AGENT=chrome)
         self.assertTrue(DemoEvent.objects.filter(kind="visit").first().internal)
+
+
+@override_settings(LAB_HOST_SUFFIXES=[".lab.compile.cl", ".localhost"], ALLOWED_HOSTS=["*"], LAB_PATH_BASE="",
+                   LAB_URL_TEMPLATE="https://itinera.compile.cl/{slug}")
+class PathAddressTests(TestCase):
+    """itinera.compile.cl/<slug>/ reaches the app as app.<suffix>/<slug>/ through the Cloudflare Worker."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from django.core.management import call_command
+        call_command("seed_demo", "--slug", "demo", "--name", "Demo", stdout=open("/dev/null", "w"))
+
+    def test_lab_from_the_path_and_links_keep_it(self):
+        from django.urls import get_script_prefix
+        from orders.models import Order
+        page = self.client.get("/demo/", HTTP_HOST="app.localhost")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'action="/demo/order/manual/"')
+        self.assertContains(page, 'href="/static/css/app.css"')
+        self.assertContains(page, "/demo/order/*/*")
+        response = self.client.post("/demo/order/manual/", HTTP_HOST="app.localhost")
+        order = Order.objects.get()
+        self.assertEqual(response["Location"], f"/demo/order/{order.public_id}/")
+        self.assertEqual(self.client.get(response["Location"], HTTP_HOST="app.localhost").status_code, 200)
+        self.assertEqual(get_script_prefix(), "/")
+        self.assertEqual(self.client.get("/nadie/", HTTP_HOST="app.localhost").status_code, 404)
+
+    def test_absolute_links_have_the_slug_once(self):
+        from django.urls import set_script_prefix
+        from labs.models import Lab
+        lab = Lab.objects.get(slug="demo")
+        self.assertEqual(lab.absolute_url("start"), "https://itinera.compile.cl/demo/")
+        set_script_prefix("/demo/")
+        try:
+            self.assertEqual(lab.absolute_url("start"), "https://itinera.compile.cl/demo/")
+        finally:
+            set_script_prefix("/")
+
+    def test_old_addresses_move_once_the_proxy_is_live(self):
+        self.assertEqual(self.client.get("/", HTTP_HOST="demo.localhost").status_code, 200)
+        with self.settings(LAB_PATH_BASE="https://itinera.compile.cl"):
+            moved = self.client.get("/reservar/?src=correo", HTTP_HOST="demo.localhost")
+            self.assertEqual(moved.status_code, 301)
+            self.assertEqual(moved["Location"], "https://itinera.compile.cl/demo/reservar/?src=correo")
+            self.assertEqual(self.client.get("/track/correo.gif", HTTP_HOST="demo.localhost").status_code, 200)
+            self.assertEqual(self.client.get("/demo/", HTTP_HOST="app.localhost").status_code, 200)
+
+    def test_reserved_slugs(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        with self.assertRaises(CommandError):
+            call_command("clone_lab", "email", "--name", "X", "--color", "#000000", "--lat", "0", "--lng", "0",
+                         stdout=open("/dev/null", "w"))

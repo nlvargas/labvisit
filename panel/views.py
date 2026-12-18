@@ -200,8 +200,8 @@ def route(request, day):
         groups[-1]["stops"].append(stop)
     for group in groups:
         if group["nurse"]:
-            group["nurse_url"] = request.build_absolute_uri(
-                reverse("nurse_route", args=[group["nurse"].route_token()])) + f"?day={day.isoformat()}"
+            group["nurse_url"] = (lab.absolute_url("nurse_route", group["nurse"].route_token())
+                                  + f"?day={day.isoformat()}")
         timed = [s for s in group["stops"] if s.departure]
         group["back"] = (timed[-1].departure + timedelta(minutes=_minutes_home(lab, timed[-1]))) if timed else None
         group["maps_url"] = _maps_directions(lab, group["stops"])

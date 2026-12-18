@@ -1,0 +1,7 @@
+name = "itinera-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+routes = [{ pattern = "itinera.compile.cl/*", zone_name = "compile.cl" }]
+
+[vars]
+APP_ORIGIN = "https://app.lab.compile.cl"
