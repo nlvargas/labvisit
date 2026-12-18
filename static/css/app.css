@@ -536,3 +536,8 @@ a.step:hover { color: var(--ink); }
 .block-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .block-list li:last-child { border-bottom: 0; }
 .block-list .notice { margin: 6px 0 0; }
+.pay-amount { margin: 14px 0 0; border: 0; padding: 0; }
+.confirm-attendance { margin: 12px 0 4px; }
+.confirm-attendance .btn { margin-top: 0; }
+.badge-patient { background: #e6f4ec; color: #1d7a4b; }
+.badge-deposit { background: var(--warn-soft); color: var(--warn); }

@@ -53,11 +53,15 @@ class MetaClient:
             "action": {"button": button_label[:20], "sections": [{"rows": [_row(*row) for row in rows[:10]]}]},
         }})
 
-    def send_template(self, to, name, language, parameters):
+    def send_template(self, to, name, language, parameters, buttons=()):
+        """buttons: the payload each quick-reply button of the template sends back, in order."""
+        components = [{"type": "body", "parameters": [{"type": "text", "text": p} for p in parameters]}]
+        components += [{"type": "button", "sub_type": "quick_reply", "index": str(i),
+                        "parameters": [{"type": "payload", "payload": payload}]} for i, payload in enumerate(buttons)]
         return self._send(to, {"type": "template", "template": {
             "name": name,
             "language": {"code": language},
-            "components": [{"type": "body", "parameters": [{"type": "text", "text": p} for p in parameters]}],
+            "components": components,
         }})
 
     def request_location(self, to, body):
@@ -101,8 +105,8 @@ class ConsoleClient:
         options = "\n".join(f"      [{row[0]}] {' '.join(row[1:])}" for row in rows)
         self.output(f"\n[bot] {body}\n      list ({button_label}):\n{options}")
 
-    def send_template(self, to, name, language, parameters):
-        self._record(to, "template", name=name, language=language, parameters=parameters)
+    def send_template(self, to, name, language, parameters, buttons=()):
+        self._record(to, "template", name=name, language=language, parameters=parameters, buttons=list(buttons))
         self.output(f"\n[bot] template {name} ({language}): {parameters}")
 
     def request_location(self, to, body):

@@ -125,10 +125,12 @@ def order_detail(request, public_id):
     order = _order(request, public_id)
     exams = list(order.selected_exams())
     phone = "".join(ch for ch in order.contact_phone if ch.isdigit())
+    quote = (services.build_quote(exams, order.coverage, order.visit_fee_clp, order.visit_discount_clp)
+             if order.coverage else None)
     return render(request, "panel/order.html", {
         "order": order,
-        "quote": (services.build_quote(exams, order.coverage, order.visit_fee_clp, order.visit_discount_clp)
-                  if order.coverage else None),
+        "quote": quote,
+        "balance_clp": max((quote.total_clp if quote else 0) - (order.paid_clp or 0), 0),
         "prep": services.merge_prep(exams),
         "slot_label": slots.order_slot_label(order),
         "whatsapp_url": f"https://wa.me/{phone}" if phone else "",

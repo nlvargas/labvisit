@@ -39,7 +39,7 @@ def whatsapp_number(phone):
 
 def due(now=None):
     """Booked visits whose reminder should go out now."""
-    if not settings.WHATSAPP_VISIT_REMINDER_TEMPLATE:
+    if not (settings.WHATSAPP_VISIT_CONFIRM_TEMPLATE or settings.WHATSAPP_VISIT_REMINDER_TEMPLATE):
         return Order.objects.none()
     now = now or timezone.now()
     local = timezone.localtime(now)
@@ -88,10 +88,14 @@ def send_visit_reminders(now=None, client=None):
         # claim the order first so two overlapping runs never send the same reminder twice
         if not Order.objects.filter(pk=order.pk, visit_reminder_sent_at__isnull=True).update(visit_reminder_sent_at=now):
             continue
+        if settings.WHATSAPP_VISIT_CONFIRM_TEMPLATE:
+            name = settings.WHATSAPP_VISIT_CONFIRM_TEMPLATE
+            buttons = [f"confirm_{order.public_id}", f"change_{order.public_id}"]
+        else:
+            name, buttons = settings.WHATSAPP_VISIT_REMINDER_TEMPLATE, []
         try:
             (client or get_client(order.lab)).send_template(
-                to, settings.WHATSAPP_VISIT_REMINDER_TEMPLATE, settings.WHATSAPP_VISIT_REMINDER_LANGUAGE,
-                parameters(order, today))
+                to, name, settings.WHATSAPP_VISIT_REMINDER_LANGUAGE, parameters(order, today), buttons)
         except Exception:
             logger.exception("Order %s: visit reminder failed", order.public_id)
             Order.objects.filter(pk=order.pk).update(visit_reminder_sent_at=None)

@@ -331,17 +331,20 @@ def _quote_context(order, exams, booking_form=None, log_offers=True):
     days = slots.available_slots(order.lab, exclude_order=order, order=order)
     if not order.is_booked and log_offers:
         planner.log_offers(order, [offer for day in days for offer in day.offers], Order.Channel.WEB)
+    quote = services.build_quote(exams, order.coverage, order.visit_fee_clp, order.visit_discount_clp)
     return {
         "fasting_from": slots.fasting_start(order.slot_start, prep.fasting_hours) if order.slot_start else "",
         "order": order,
         "coverage": order.coverage,
-        "quote": services.build_quote(exams, order.coverage, order.visit_fee_clp, order.visit_discount_clp),
+        "quote": quote,
         "prep": prep,
         "days": days,
         "has_deals": any(day.best_discount for day in days),
         "slot_label": slots.order_slot_label(order),
         "booking_form": booking_form or _booking_form(order),
         "progress": visit_progress(order),
+        "deposit_clp": order.lab.deposit_for(quote.total_clp),
+        "balance_clp": max(quote.total_clp - (order.paid_clp or 0), 0),
     }
 
 
@@ -455,16 +458,28 @@ def visit_status(request, public_id):
 def pay(request, public_id):
     """Demo payment: records the chosen method and amount without charging anything."""
     order = _order(request, public_id)
-    if not (order.lab.show_online_payment and order.is_booked):
+    if not (order.lab.takes_payments and order.is_booked):
         raise Http404
     method = request.POST.get("method")
     if order.paid_at is None and method in Order.PaymentMethod.values:
         quote = services.build_quote(list(order.selected_exams()), order.coverage, order.visit_fee_clp,
                                      order.visit_discount_clp)
-        order.paid_at, order.payment_method, order.paid_clp = timezone.now(), method, quote.total_clp
-        order.save(update_fields=["paid_at", "payment_method", "paid_clp"])
-        logger.info("Order %s: demo payment with %s", order.public_id, method)
+        deposit = order.lab.deposit_for(quote.total_clp)
+        as_deposit = request.POST.get("amount") == "deposit" and 0 < deposit < quote.total_clp
+        order.paid_at, order.payment_method = timezone.now(), method
+        order.paid_clp, order.paid_deposit = (deposit, True) if as_deposit else (quote.total_clp, False)
+        order.save(update_fields=["paid_at", "payment_method", "paid_clp", "paid_deposit"])
+        logger.info("Order %s: demo %s with %s", order.public_id, "deposit" if as_deposit else "payment", method)
     return redirect(reverse("schedule", args=[order.public_id]) + "#payment")
+
+
+@require_POST
+def confirm_attendance(request, public_id):
+    order = _order(request, public_id)
+    if order.can_confirm:
+        order.confirm_attendance()
+        logger.info("Order %s: patient confirmed attendance on the web", order.public_id)
+    return redirect(reverse("schedule", args=[order.public_id]) + "#booking")
 
 
 @require_GET

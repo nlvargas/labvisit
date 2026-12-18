@@ -667,3 +667,83 @@ class CenterModeFlowTests(TestCase):
         order = Conversation.objects.get(lab=self.lab, phone="56911112222").order
         self.assertEqual(order.visit_fee_clp, 0)
         self.assertTrue(order.is_booked)
+
+
+@override_settings(LAB_URL_TEMPLATE="https://{slug}.lab.test", WHATSAPP_VISIT_CONFIRM_TEMPLATE="recordatorio_confirmacion")
+class ConfirmationReplyTests(TestCase):
+    """The reminder's quick replies confirm the visit or start choosing a new hour."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        cls.lab = Lab.objects.get(slug="biodata")
+        Lab.objects.filter(pk=cls.lab.pk).update(whatsapp_phone_number_id="123")
+
+    def setUp(self):
+        self.client_wa = ConsoleClient(output=lambda *_: None)
+        self.count = 0
+
+    def order(self, **fields):
+        from datetime import timedelta
+        from django.utils import timezone
+        from catalog.models import Exam
+        from orders import services
+        order = Order.objects.create(lab=self.lab, status=Order.Status.READY, contact_phone="+56911112222",
+                                     coverage=Coverage.objects.get(lab=self.lab, kind="fonasa"), visit_fee_clp=0,
+                                     slot_start=timezone.now() + timedelta(days=1), booked_at=timezone.now(), **fields)
+        services.add_exam(order, Exam.objects.get(lab=self.lab, name="Hemograma"))
+        return order
+
+    def reply(self, reply_id):
+        self.count += 1
+        before = len(self.client_wa.sent)
+        handle_incoming(Incoming(phone_number_id="123", phone="56911112222", wa_id=f"r{self.count}", kind="reply",
+                                 reply_id=reply_id), client=self.client_wa, lab=self.lab)
+        return self.client_wa.sent[before:]
+
+    def test_reminder_carries_both_buttons(self):
+        from datetime import datetime, timedelta
+        from django.utils import timezone
+        from whatsapp.visit_reminders import send_visit_reminders
+        order = self.order()
+        Order.objects.filter(pk=order.pk).update(slot_start=timezone.make_aware(datetime(2026, 10, 23, 9)),
+                                                 booked_at=timezone.make_aware(datetime(2026, 10, 19, 9)))
+        self.assertEqual(send_visit_reminders(timezone.make_aware(datetime(2026, 10, 22, 18)), client=self.client_wa), 1)
+        message = self.client_wa.sent[-1]
+        self.assertEqual(message["name"], "recordatorio_confirmacion")
+        self.assertEqual(message["buttons"], [f"confirm_{order.public_id}", f"change_{order.public_id}"])
+
+    def test_confirm(self):
+        order = self.order()
+        replies = self.reply(f"confirm_{order.public_id}")
+        order.refresh_from_db()
+        self.assertIsNotNone(order.patient_confirmed_at)
+        self.assertEqual(order.visit_status, Order.Visit.CONFIRMED)
+        self.assertIn("quedó confirmada", replies[-1]["body"])
+
+    def test_confirm_asks_for_the_deposit_first(self):
+        Lab.objects.filter(pk=self.lab.pk).update(deposit_percent=50, deposit_required=True)
+        self.lab.refresh_from_db()
+        order = self.order()
+        replies = self.reply(f"confirm_{order.public_id}")
+        order.refresh_from_db()
+        self.assertIsNone(order.patient_confirmed_at)
+        self.assertIn("falta pagar el abono", replies[-1]["body"])
+
+    def test_change_offers_days_and_rebooks(self):
+        order = self.order()
+        replies = self.reply(f"change_{order.public_id}")
+        self.assertIn("cambiar", replies[0]["body"])
+        self.assertEqual(replies[-1]["kind"], "list")
+        day = replies[-1]["rows"][-1][0]
+        slot_list = self.reply(day)[-1]
+        start = slot_list["rows"][0][0]
+        done = self.reply(start)[-1]
+        self.assertIn("quedó reservada", done["body"])
+        order.refresh_from_db()
+        from datetime import datetime
+        self.assertEqual(order.slot_start, datetime.fromisoformat(start.removeprefix("slot_")))
+
+    def test_unknown_booking(self):
+        replies = self.reply("confirm_00000000-0000-0000-0000-000000000000")
+        self.assertIn("No encontramos esa reserva", replies[-1]["body"])

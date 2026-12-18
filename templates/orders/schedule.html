@@ -13,6 +13,9 @@
       <p class="booked-slot">{{ slot_label|capfirst }}</p>
       <a class="btn btn-small btn-icon" href="{% url 'calendar_event' order.public_id %}" aria-label="Agregar a mi calendario" title="Agregar a mi calendario"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 6.5h13M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="btn-label">Agregar a mi calendario</span></a>
     </div>
+    {% if order.awaiting_deposit %}<p class="notice small">Tu {{ order.lab.vocab.visit }} queda por confirmar hasta que pagues el abono de {{ deposit_clp|clp }}. <a href="#payment">Pagar abono</a></p>{% endif %}
+    {% if order.patient_confirmed_at %}<p class="paid-note small">Confirmaste tu asistencia.</p>
+    {% elif order.can_confirm %}<form method="post" action="{% url 'confirm_attendance' order.public_id %}" class="confirm-attendance">{% csrf_token %}<button class="btn primary">Confirmar asistencia</button><p class="muted small center">¿No puedes ir? Usa "Cambiar hora" más abajo.</p></form>{% endif %}
     {% if not order.lab.home_visits and order.lab.address_line %}<p>Te esperamos en <strong>{{ order.lab.address_line }}</strong>.</p>{% endif %}
     <p class="muted">{{ order.lab.name }} te contactará al {{ order.contact_phone }} para enviarte un recordatorio antes de tu {{ order.lab.vocab.visit }} o si necesita confirmar algo.</p>
     {% if fasting_from %}
@@ -37,7 +40,7 @@
   {% endif %}
 </section>
 
-{% if order.is_booked and order.lab.show_online_payment or order.paid_at %}{% include "orders/partials/payment.html" %}{% endif %}
+{% if order.is_booked and order.lab.takes_payments or order.paid_at %}{% include "orders/partials/payment.html" %}{% endif %}
 </div>
 
 <aside class="checkout-side">

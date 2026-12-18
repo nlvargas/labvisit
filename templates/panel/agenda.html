@@ -29,7 +29,9 @@
           <span class="small muted">{% with n=order.exam_names|length %}{% if n == 1 %}1 {{ lab.vocab.item }}{% else %}{{ n }} {{ lab.vocab.items }}{% endif %}{% endwith %}{% if order.total_clp %} · {{ order.total_clp|clp }}{% endif %}{% if order.channel == "whatsapp" %} · WhatsApp{% endif %}</span>
         </span>
         <span class="badge badge-{{ order.visit_status }}">{{ order.get_visit_status_display }}</span>
-        {% if order.paid_at %}<span class="badge badge-paid">Pagada</span>{% endif %}
+        {% if order.paid_at %}<span class="badge badge-paid">{% if order.paid_deposit %}Abono{% else %}Pagada{% endif %}</span>{% endif %}
+        {% if order.awaiting_deposit %}<span class="badge badge-deposit">Falta abono</span>{% endif %}
+        {% if order.patient_confirmed_at %}<span class="badge badge-patient">Confirmó</span>{% endif %}
       </a>
     {% empty %}
       <p class="muted small">Sin {{ lab.vocab.visit }}s.</p>

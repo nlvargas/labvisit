@@ -4,9 +4,13 @@
   <div class="pay-done">
     <span class="pay-check" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <div>
-      <h2>Pago recibido</h2>
+      <h2>{% if order.paid_deposit %}Abono recibido{% else %}Pago recibido{% endif %}</h2>
       <p class="pay-receipt">{{ order.paid_clp|clp }} con {{ order.get_payment_method_display }} · {{ order.paid_at|date:"j \d\e F, H:i" }}</p>
+      {% if order.paid_deposit %}
+      <p class="muted small">Queda un saldo de <strong>{{ balance_clp|clp }}</strong> a pagar {% if order.lab.home_visits %}en la visita{% else %}al llegar{% endif %}.</p>
+      {% else %}
       <p class="muted small">Tu {{ order.lab.vocab.visit }} está pagada: no tienes que pagar nada {% if order.lab.home_visits %}en la visita{% else %}al llegar{% endif %}.</p>
+      {% endif %}
     </div>
   </div>
 {% else %}
@@ -14,9 +18,22 @@
     <h2>Paga en línea</h2>
     <span class="pay-total">{{ quote.total_clp|clp }}</span>
   </div>
-  <p class="muted small">Opcional. Si pagas ahora, no tienes que pagar nada {% if order.lab.home_visits %}en la visita{% else %}al llegar{% endif %}.</p>
+  {% if order.awaiting_deposit %}
+  <p class="muted small">Para confirmar tu {{ order.lab.vocab.visit }}, paga el abono de {{ deposit_clp|clp }} o el total.</p>
+  {% else %}
+  <p class="muted small">Opcional. Si pagas ahora, no tienes que pagar nada {% if order.lab.home_visits %}en la visita{% else %}al llegar{% endif %}{% if deposit_clp and deposit_clp < quote.total_clp %}, o puedes pagar solo un abono{% endif %}.</p>
+  {% endif %}
   <form method="post" action="{% url 'pay' order.public_id %}" data-pay>
     {% csrf_token %}
+    {% if deposit_clp and deposit_clp < quote.total_clp %}
+    <fieldset class="field pay-amount">
+      <legend class="sr-only">Monto</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="amount" value="deposit" data-label="Pagar abono {{ deposit_clp|clp }}" checked><span>Abono {{ deposit_clp|clp }}</span></label>
+        <label class="choice"><input type="radio" name="amount" value="total" data-label="Pagar {{ quote.total_clp|clp }}"><span>Total {{ quote.total_clp|clp }}</span></label>
+      </div>
+    </fieldset>
+    {% endif %}
     <fieldset class="pay-methods">
       <legend class="sr-only">Medio de pago</legend>
       <label class="pay-method">
@@ -44,7 +61,7 @@
         <span class="pay-chip pay-chip-lead"><img src="{% static 'img/pay/khipu.png' %}" alt="Khipu" class="logo-khipu"></span>
       </label>
     </fieldset>
-    <button type="submit" class="btn primary pay-btn"><span data-pay-label>Pagar {{ quote.total_clp|clp }}</span></button>
+    <button type="submit" class="btn primary pay-btn"><span data-pay-label>{% if deposit_clp and deposit_clp < quote.total_clp %}Pagar abono {{ deposit_clp|clp }}{% else %}Pagar {{ quote.total_clp|clp }}{% endif %}</span></button>
   </form>
   <p class="pay-secure"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Pago seguro · Demostración: no se hace ningún cobro.</p>
 {% endif %}

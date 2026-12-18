@@ -172,6 +172,8 @@ WHATSAPP_REMINDER_WEEKDAYS = (0, 1, 2, 3, 4)
 WHATSAPP_VISIT_REMINDER_TEMPLATE = env("WHATSAPP_VISIT_REMINDER_TEMPLATE", default="")
 WHATSAPP_VISIT_REMINDER_LANGUAGE = env("WHATSAPP_VISIT_REMINDER_LANGUAGE", default="es")
 WHATSAPP_VISIT_REMINDER_HOURS = (18, 21)
+# Same reminder with "Confirmo" and "Cambiar hora" quick replies; replaces the one above when set.
+WHATSAPP_VISIT_CONFIRM_TEMPLATE = env("WHATSAPP_VISIT_CONFIRM_TEMPLATE", default="")
 # web bookings: confirmation right after booking, and one nudge to finish a booking left halfway (both templates)
 WHATSAPP_BOOKED_TEMPLATE = env("WHATSAPP_BOOKED_TEMPLATE", default="")
 WHATSAPP_NUDGE_TEMPLATE = env("WHATSAPP_NUDGE_TEMPLATE", default="")

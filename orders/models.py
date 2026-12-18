@@ -1,6 +1,8 @@
 import uuid
+from datetime import timedelta
 
 from django.db import models
+from django.utils import timezone
 
 from catalog.models import Coverage, Exam
 from labs.models import Lab
@@ -76,6 +78,8 @@ class Order(models.Model):
     paid_at = models.DateTimeField(null=True, blank=True, help_text="Demo online payment; nothing is charged.")
     payment_method = models.CharField(max_length=12, choices=PaymentMethod.choices, blank=True)
     paid_clp = models.PositiveIntegerField(null=True, blank=True)
+    paid_deposit = models.BooleanField(default=False, help_text="What was paid online is a deposit, not the total.")
+    patient_confirmed_at = models.DateTimeField(null=True, blank=True, help_text="When the patient confirmed attendance.")
     staff_notes = models.TextField(blank=True)
     details_prefilled = models.BooleanField(default=False, help_text="Coverage or address copied from the patient's last booking.")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -126,6 +130,29 @@ class Order(models.Model):
     @property
     def is_booked(self):
         return self.slot_start is not None
+
+    @property
+    def awaiting_deposit(self):
+        lab = self.lab
+        return (self.is_booked and lab.deposit_required and lab.deposit_percent > 0 and self.paid_at is None
+                and self.visit_status not in (self.Visit.CANCELLED, self.Visit.COMPLETED))
+
+    @property
+    def can_confirm(self):
+        """The patient can confirm once the reminder went out or the visit is within two days."""
+        if not self.is_booked or self.patient_confirmed_at or self.awaiting_deposit:
+            return False
+        if self.visit_status not in (self.Visit.REQUESTED, self.Visit.CONFIRMED):
+            return False
+        now = timezone.now()
+        return self.slot_start > now and (self.visit_reminder_sent_at is not None
+                                          or self.slot_start - now <= timedelta(days=2))
+
+    def confirm_attendance(self):
+        self.patient_confirmed_at = timezone.now()
+        if self.visit_status == self.Visit.REQUESTED:
+            self.visit_status = self.Visit.CONFIRMED
+        self.save(update_fields=["patient_confirmed_at", "visit_status"])
 
     def selected_exams(self):
         return Exam.objects.filter(order_lines__order=self, order_lines__selected=True).distinct()

@@ -1002,3 +1002,62 @@ class ClosureTests(TestCase):
         day = next(d for d in slots.available_slots(lab, now=self.now(), order=order) if d.date == date(2026, 12, 23))
         starts = [timezone.localtime(s).strftime("%H:%M") for s in day.slots]
         self.assertEqual(starts, ["09:00", "09:30", "12:00", "12:30"])
+
+
+class DepositAndConfirmationTests(TestCase):
+    """Deposits through the demo payment, and the patient confirming attendance on the web."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        cls.lab = Lab.objects.get(slug="biodata")
+        Lab.objects.filter(pk=cls.lab.pk).update(deposit_percent=30, deposit_min_clp=5000, deposit_required=True)
+
+    def booked(self, days_ahead=1):
+        lab = Lab.objects.get(pk=self.lab.pk)
+        order = Order.objects.create(lab=lab, status=Order.Status.READY, contact_phone="+56911112222",
+                                     coverage=Coverage.objects.get(lab=lab, kind="fonasa"), visit_fee_clp=20000,
+                                     address="Plaza de Armas 444", latitude=-33.43, longitude=-70.65,
+                                     patient_name="Ana Rojas", patient_rut="11.111.111-1", patient_rut_valid=True,
+                                     slot_start=timezone.now() + timedelta(days=days_ahead), booked_at=timezone.now())
+        services.add_exam(order, Exam.objects.get(lab=lab, name="Hemograma"))
+        return order
+
+    def test_deposit_required_until_paid(self):
+        order = self.booked()
+        self.assertTrue(order.awaiting_deposit)
+        self.assertFalse(order.can_confirm)
+        url = reverse("schedule", args=[order.public_id])
+        page = self.client.get(url)
+        self.assertContains(page, "queda por confirmar hasta que pagues el abono")
+        self.assertNotContains(page, "Confirmar asistencia")
+        total = page.context["quote"].total_clp
+        deposit = page.context["deposit_clp"]
+        self.assertEqual(deposit, max(5000, round(total * 0.3, -2)))
+        self.client.post(reverse("pay", args=[order.public_id]), {"method": "card", "amount": "deposit"})
+        order.refresh_from_db()
+        self.assertEqual((order.paid_clp, order.paid_deposit), (deposit, True))
+        self.assertFalse(order.awaiting_deposit)
+        page = self.client.get(url)
+        self.assertContains(page, "Abono recibido")
+        self.assertContains(page, "Queda un saldo de")
+        self.assertContains(page, "Confirmar asistencia")
+        self.client.post(reverse("confirm_attendance", args=[order.public_id]))
+        order.refresh_from_db()
+        self.assertIsNotNone(order.patient_confirmed_at)
+        self.assertEqual(order.visit_status, Order.Visit.CONFIRMED)
+        self.assertContains(self.client.get(url), "Confirmaste tu asistencia")
+
+    def test_total_payment_and_confirmation_window(self):
+        Lab.objects.filter(pk=self.lab.pk).update(deposit_required=False)
+        far = self.booked(days_ahead=5)
+        self.assertFalse(far.can_confirm)
+        self.client.post(reverse("confirm_attendance", args=[far.public_id]))
+        far.refresh_from_db()
+        self.assertIsNone(far.patient_confirmed_at)
+        Lab.objects.filter(pk=self.lab.pk).update(show_online_payment=True)
+        near = self.booked()
+        self.client.post(reverse("pay", args=[near.public_id]), {"method": "transfer", "amount": "total"})
+        near.refresh_from_db()
+        self.assertFalse(near.paid_deposit)
+        self.assertTrue(near.can_confirm)

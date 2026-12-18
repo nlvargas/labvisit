@@ -95,6 +95,10 @@ def handle_incoming(incoming, client=None, lab=None):
     bot = Bot(conversation, client or get_client(lab))
     logger.info("WhatsApp ...%s: %s in state %s", incoming.phone[-4:], incoming.kind, conversation.state)
 
+    if incoming.kind == "reply" and _template_reply(bot, conversation, incoming):
+        conversation.save()
+        return
+
     if incoming.kind == "text" and normalize(incoming.text) in RESTART_WORDS:
         _reset(conversation)
         return _greet(bot)
@@ -112,6 +116,40 @@ def handle_incoming(incoming, client=None, lab=None):
     }[conversation.state]
     handler(bot, conversation, incoming, fresh)
     conversation.save()
+
+
+TEMPLATE_REPLY = re.compile(r"^(confirm|change)_([0-9a-f-]{36})$")
+
+
+def _template_reply(bot, conversation, incoming):
+    """Buttons of the reminder template carry the booking they belong to. Returns True when handled."""
+    match = TEMPLATE_REPLY.match(incoming.reply_id)
+    if not match:
+        return False
+    action, public_id = match.groups()
+    order = Order.objects.filter(lab=conversation.lab, public_id=public_id, slot_start__isnull=False).first()
+    words = conversation.lab.vocab
+    if order is None or order.visit_status in (Order.Visit.CANCELLED, Order.Visit.COMPLETED):
+        conversation.state = State.DONE
+        bot.text(f"No encontramos esa reserva vigente. Si quieres agendar una nueva {words.visit}, escríbenos.")
+        return True
+    conversation.order = order
+    if action == "confirm":
+        conversation.state = State.DONE
+        if order.awaiting_deposit:
+            quote = services.build_quote(list(order.selected_exams()), order.coverage, order.visit_fee_clp,
+                                         order.visit_discount_clp)
+            bot.text(f"Para confirmar tu {words.visit} falta pagar el abono de "
+                     f"{clp(order.lab.deposit_for(quote.total_clp))}. Puedes pagarlo aquí: {_order_url(order)}")
+            return True
+        if not order.patient_confirmed_at:
+            order.confirm_attendance()
+            logger.info("WhatsApp ...%s: confirmed attendance for order %s", conversation.phone[-4:], order.public_id)
+        bot.text(f"¡Gracias! Tu {words.visit} del {slots.order_slot_label(order)} quedó confirmada.")
+        return True
+    bot.text(f"Te ayudo a cambiar tu {words.visit}. También puedes hacerlo aquí: {_order_url(order)}")
+    _ask_day(bot, conversation)
+    return True
 
 
 def _stale(conversation, sent_at):

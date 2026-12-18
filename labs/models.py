@@ -123,6 +123,11 @@ class Lab(models.Model):
         default=False, help_text="Record page visits and email opens (prospect demos).")
     show_online_payment = models.BooleanField(
         default=False, help_text="Shows a demo online payment after booking (Webpay, Mercado Pago, transfer). Nothing is charged.")
+    deposit_percent = models.PositiveSmallIntegerField(
+        default=0, help_text="Share of the total that can be paid as a deposit (abono). 0 turns deposits off.")
+    deposit_min_clp = models.PositiveIntegerField(default=0, help_text="Smallest deposit, in pesos.")
+    deposit_required = models.BooleanField(
+        default=False, help_text="A booking stays unconfirmed until its deposit (or the total) is paid.")
 
     @property
     def on_brand_color(self):
@@ -210,6 +215,17 @@ class Lab(models.Model):
         if prefix != "/" and path.startswith(prefix):
             path = "/" + path[len(prefix):]
         return self.public_url + path
+
+    @property
+    def takes_payments(self):
+        return self.show_online_payment or (self.deposit_required and self.deposit_percent > 0)
+
+    def deposit_for(self, total):
+        """Deposit for a booking of this total, rounded to hundreds; 0 when deposits are off."""
+        if not self.deposit_percent or not total:
+            return 0
+        amount = max(self.deposit_min_clp, round(total * self.deposit_percent / 100, -2))
+        return min(int(amount), total)
 
     @property
     def share_url(self):
