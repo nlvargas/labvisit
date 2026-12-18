@@ -747,3 +747,83 @@ class ConfirmationReplyTests(TestCase):
     def test_unknown_booking(self):
         replies = self.reply("confirm_00000000-0000-0000-0000-000000000000")
         self.assertIn("No encontramos esa reserva", replies[-1]["body"])
+
+
+@override_settings(WHATSAPP_REVIEW_TEMPLATE="encuesta_servicio", WHATSAPP_REVIEW_DELAY_HOURS=2)
+class ReviewTests(TestCase):
+    """After a visit, ask how it went: happy patients get the Google link, the rest are asked what failed."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        cls.lab = Lab.objects.get(slug="biodata")
+        Lab.objects.filter(pk=cls.lab.pk).update(whatsapp_phone_number_id="123", ask_for_review=True,
+                                                 google_review_url="https://g.page/r/biodata/review")
+
+    def setUp(self):
+        self.client_wa = ConsoleClient(output=lambda *_: None)
+        self.count = 0
+
+    def at(self, hour):
+        from datetime import datetime
+        from django.utils import timezone
+        return timezone.make_aware(datetime(2026, 10, 22, hour))
+
+    def done(self, completed):
+        return Order.objects.create(lab=Lab.objects.get(pk=self.lab.pk), contact_phone="+56911112222",
+                                    slot_start=completed, completed_at=completed, visit_status=Order.Visit.COMPLETED)
+
+    def run_job(self, now):
+        from whatsapp.reviews import send_review_requests
+        return send_review_requests(now, client=self.client_wa)
+
+    def reply(self, kind="reply", **fields):
+        self.count += 1
+        before = len(self.client_wa.sent)
+        handle_incoming(Incoming(phone_number_id="123", phone="56911112222", wa_id=f"v{self.count}", kind=kind,
+                                 **fields), client=self.client_wa, lab=Lab.objects.get(pk=self.lab.pk))
+        return self.client_wa.sent[before:]
+
+    def test_sent_once_after_the_delay(self):
+        from datetime import timedelta
+        order = self.done(self.at(10))
+        self.assertEqual(self.run_job(self.at(11)), 0)
+        self.assertEqual(self.run_job(self.at(12)), 1)
+        message = self.client_wa.sent[-1]
+        self.assertEqual(message["name"], "encuesta_servicio")
+        self.assertEqual(message["parameters"], [self.lab.name, "toma de muestras"])
+        self.assertEqual(message["buttons"][0], f"rate_5_{order.public_id}")
+        self.assertEqual(len(message["buttons"]), 5)
+        self.assertEqual(self.run_job(self.at(13)), 0)
+        self.done(self.at(10) - timedelta(days=3))
+        self.assertEqual(self.run_job(self.at(14)), 0)
+        self.done(self.at(10))
+        self.assertEqual(self.run_job(self.at(22)), 0)
+        Lab.objects.filter(pk=self.lab.pk).update(ask_for_review=False)
+        self.assertEqual(self.run_job(self.at(15)), 0)
+
+    @override_settings(WHATSAPP_REVIEW_TEMPLATE="")
+    def test_off_without_a_template(self):
+        self.done(self.at(10))
+        self.assertEqual(self.run_job(self.at(15)), 0)
+
+    def test_happy_patient_gets_the_google_link(self):
+        from django.utils import timezone
+        order = self.done(timezone.now())
+        replies = self.reply(reply_id=f"rate_5_{order.public_id}")
+        order.refresh_from_db()
+        self.assertEqual(order.review_rating, 5)
+        self.assertIn("https://g.page/r/biodata/review", replies[-1]["body"])
+
+    def test_unhappy_patient_is_asked_what_went_wrong(self):
+        from django.utils import timezone
+        order = self.done(timezone.now())
+        replies = self.reply(reply_id=f"rate_2_{order.public_id}")
+        self.assertIn("¿Qué podríamos haber hecho mejor?", replies[-1]["body"])
+        self.assertNotIn("g.page", replies[-1]["body"])
+        self.assertEqual(Conversation.objects.get(lab=self.lab).state, Conversation.State.AWAIT_FEEDBACK)
+        replies = self.reply(kind="text", text="Llegaron una hora tarde")
+        order.refresh_from_db()
+        self.assertEqual((order.review_rating, order.review_comment), (2, "Llegaron una hora tarde"))
+        self.assertIn("se lo pasamos al equipo", replies[-1]["body"])
+        self.assertEqual(Conversation.objects.get(lab=self.lab).state, Conversation.State.DONE)

@@ -154,7 +154,9 @@ def order_action(request, public_id, action):
         raise Http404
     status, message = ACTIONS[action]
     order.visit_status = status
-    order.save(update_fields=["visit_status"])
+    if status == Order.Visit.COMPLETED and order.completed_at is None:
+        order.completed_at = timezone.now()
+    order.save(update_fields=["visit_status", "completed_at"])
     if action in ("cancel", "reopen") and order.lab.home_visits:
         planner.replan(order.lab, timezone.localdate(order.slot_start), planner.RoutePlan.Trigger.PANEL)
     logger.info("Panel: %s set order %s to %s", request.user.pk, order.public_id, status)

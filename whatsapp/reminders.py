@@ -47,7 +47,7 @@ def due(now=None):
         return Conversation.objects.none()
     quiet_since = now - timedelta(minutes=settings.WHATSAPP_REMINDER_AFTER_MINUTES)
     window = now - timedelta(hours=settings.WHATSAPP_REMINDER_WINDOW_HOURS)
-    candidates = (Conversation.objects.exclude(state=State.DONE)
+    candidates = (Conversation.objects.exclude(state__in=[State.DONE, State.AWAIT_FEEDBACK])
                   .filter(reminder_sent_at__isnull=True, last_inbound_at__gt=window,
                           last_outbound_at__lte=quiet_since)
                   .select_related("lab", "order"))

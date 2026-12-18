@@ -79,6 +79,8 @@ def week_metrics(lab, days):
     to_book = [(o.booked_at - o.created_at).total_seconds() / 60 for o in quotes_booked]
     discounted = [o for o in visits if o.visit_discount_clp]
 
+    rated = list(Order.objects.filter(lab=lab, reviewed_at__date__gte=first, reviewed_at__date__lte=last,
+                                      review_rating__isnull=False).order_by("-reviewed_at"))
     web = funnel(lab, first, last, Order.Channel.WEB)
     whatsapp = funnel(lab, first, last, Order.Channel.WHATSAPP)
 
@@ -106,4 +108,8 @@ def week_metrics(lab, days):
         "funnels": [f for f in (web, whatsapp) if f["steps"][0]["count"]],
         "discounted": len(discounted),
         "discount_total": sum(o.visit_discount_clp for o in discounted),
+        "ratings": len(rated),
+        "rating_avg": _avg([o.review_rating for o in rated]),
+        "happy": sum(1 for o in rated if o.review_rating >= 4),
+        "complaints": [o for o in rated if o.review_rating <= 3],
     }

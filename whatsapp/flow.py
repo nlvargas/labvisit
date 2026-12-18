@@ -113,20 +113,23 @@ def handle_incoming(incoming, client=None, lab=None):
         State.CONFIRM_ADDRESS: _confirm_address,
         State.AWAIT_DAY: _await_day,
         State.AWAIT_SLOT: _await_slot,
+        State.AWAIT_FEEDBACK: _await_feedback,
     }[conversation.state]
     handler(bot, conversation, incoming, fresh)
     conversation.save()
 
 
-TEMPLATE_REPLY = re.compile(r"^(confirm|change)_([0-9a-f-]{36})$")
+TEMPLATE_REPLY = re.compile(r"^(confirm|change|rate_[1-5])_([0-9a-f-]{36})$")
 
 
 def _template_reply(bot, conversation, incoming):
-    """Buttons of the reminder template carry the booking they belong to. Returns True when handled."""
+    """Buttons of the reminder and survey templates carry the booking they belong to. Returns True when handled."""
     match = TEMPLATE_REPLY.match(incoming.reply_id)
     if not match:
         return False
     action, public_id = match.groups()
+    if action.startswith("rate_"):
+        return _rate(bot, conversation, public_id, int(action.removeprefix("rate_")))
     order = Order.objects.filter(lab=conversation.lab, public_id=public_id, slot_start__isnull=False).first()
     words = conversation.lab.vocab
     if order is None or order.visit_status in (Order.Visit.CANCELLED, Order.Visit.COMPLETED):
@@ -150,6 +153,40 @@ def _template_reply(bot, conversation, incoming):
     bot.text(f"Te ayudo a cambiar tu {words.visit}. También puedes hacerlo aquí: {_order_url(order)}")
     _ask_day(bot, conversation)
     return True
+
+
+def _rate(bot, conversation, public_id, rating):
+    order = Order.objects.filter(lab=conversation.lab, public_id=public_id).first()
+    conversation.state = State.DONE
+    if order is None:
+        bot.text("¡Gracias por responder!")
+        return True
+    if order.review_rating is None:
+        order.review_rating, order.reviewed_at = rating, timezone.now()
+        order.save(update_fields=["review_rating", "reviewed_at"])
+        logger.info("WhatsApp ...%s: rated order %s with %s", conversation.phone[-4:], order.public_id, rating)
+    lab = conversation.lab
+    if rating >= 4:
+        review = (f" Nos ayudaría mucho que lo contaras en Google, toma menos de un minuto: {lab.google_review_url}"
+                  if lab.google_review_url else "")
+        bot.text(f"¡Qué bueno! Gracias por elegir a {lab.name}.{review}")
+        return True
+    conversation.order = order
+    conversation.state = State.AWAIT_FEEDBACK
+    bot.text(f"Gracias por contarnos, lamentamos que no haya sido como esperabas. ¿Qué podríamos haber hecho mejor? "
+             f"Escríbelo aquí y se lo hacemos llegar al equipo de {lab.name}.")
+    return True
+
+
+def _await_feedback(bot, conversation, incoming, fresh):
+    order = conversation.order
+    if incoming.kind != "text" or not incoming.text.strip() or order is None:
+        return bot.text("Cuéntanos con un mensaje de texto qué podríamos mejorar.")
+    order.review_comment = incoming.text.strip()[:2000]
+    order.save(update_fields=["review_comment"])
+    conversation.state = State.DONE
+    logger.info("WhatsApp ...%s: left a comment on order %s", conversation.phone[-4:], order.public_id)
+    bot.text(f"Gracias, ya se lo pasamos al equipo de {conversation.lab.name}.")
 
 
 def _stale(conversation, sent_at):

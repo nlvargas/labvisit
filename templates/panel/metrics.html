@@ -49,6 +49,19 @@
   </div>
 </section>
 
+{% if lab.ask_for_review or m.ratings %}<section class="card">
+  <h2>Opiniones</h2>
+  <div class="tiles">
+    <div class="tile"><strong>{% if m.rating_avg is not None %}{{ m.rating_avg|floatformat:1 }}{% else %}–{% endif %}</strong><span>nota promedio de {{ m.ratings }} respuesta{{ m.ratings|pluralize }} a la encuesta</span></div>
+    <div class="tile"><strong>{{ m.happy }}</strong><span>con nota 4 o 5, invitad{% if m.happy == 1 %}a{% else %}as{% endif %} a dejar su reseña en Google</span></div>
+  </div>
+  {% if m.complaints %}
+  <ul class="block-list">
+    {% for o in m.complaints %}<li><div><strong>Nota {{ o.review_rating }}</strong> · <a href="{% url 'panel_order' o.public_id %}">{{ o.patient_name|default:"Sin nombre" }}</a> <span class="muted small">{{ o.reviewed_at|date:"j M" }}</span>{% if o.review_comment %}<p class="small">«{{ o.review_comment }}»</p>{% endif %}</div></li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>{% endif %}
+
 {% for f in m.funnels %}
 <section class="card">
   <h2>{{ f.title }}</h2>

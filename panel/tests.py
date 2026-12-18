@@ -268,3 +268,24 @@ class BlockPanelTests(TestCase):
         self.client.post(reverse("panel_delete_block", args=[block.pk]))
         self.assertFalse(ScheduleBlock.objects.exists())
         self.assertContains(self.client.get(reverse("panel_blocks")), "Feriados")
+
+
+class ReviewPanelTests(TestCase):
+    setUpTestData = classmethod(PanelTests.setUpTestData.__func__)
+    booked_order = PanelTests.booked_order
+
+    def test_completing_stamps_the_time_and_ratings_show(self):
+        order = self.booked_order()
+        self.client.force_login(self.staff)
+        self.client.post(reverse("panel_order_action", args=[order.public_id, "complete"]))
+        order.refresh_from_db()
+        self.assertIsNotNone(order.completed_at)
+        Order.objects.filter(pk=order.pk).update(review_rating=2, review_comment="Llegaron tarde",
+                                                 reviewed_at=timezone.now())
+        page = self.client.get(reverse("panel_order", args=[order.public_id]))
+        self.assertContains(page, "Nota 2 de 5")
+        self.assertContains(page, "Llegaron tarde")
+        week = timezone.localdate().isoformat()
+        metrics = self.client.get(reverse("panel_metrics") + f"?week={week}")
+        self.assertContains(metrics, "Opiniones")
+        self.assertContains(metrics, "«Llegaron tarde»")

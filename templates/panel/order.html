@@ -21,6 +21,7 @@
     <dt>{{ order.lab.vocab.coverage_label }}</dt><dd>{{ order.coverage_label|default:"Sin elegir" }}</dd>
     {% if order.doctor_name %}<dt>Médico</dt><dd>{{ order.doctor_name }}{% if order.doctor_rut %} · {{ order.doctor_rut }}{% endif %}</dd>{% endif %}
     {% if order.paid_at %}<dt>Pago</dt><dd>{% if order.paid_deposit %}Abono pagado {{ order.paid_clp|clp }}, saldo {{ balance_clp|clp }}{% else %}{{ order.paid_clp|clp }}{% endif %} con {{ order.get_payment_method_display }} · {{ order.paid_at|date:"j \d\e F, H:i" }}</dd>{% endif %}
+    {% if order.review_rating %}<dt>Opinión</dt><dd>Nota {{ order.review_rating }} de 5{% if order.review_comment %}<br><span class="small">«{{ order.review_comment }}»</span>{% endif %}</dd>{% endif %}
     {% if order.patient_confirmed_at %}<dt>Asistencia</dt><dd>Confirmada por {% if order.lab.vocab.patient == "mascota" %}el tutor{% else %}el {{ order.lab.vocab.patient }}{% endif %} · {{ order.patient_confirmed_at|date:"j \d\e F, H:i" }}</dd>{% endif %}
     <dt>Canal</dt><dd>{{ order.get_channel_display }}{% if order.file %} · <a href="{% url 'panel_order_file' order.public_id %}" target="_blank">Ver orden médica</a>{% endif %}</dd>
   </dl>

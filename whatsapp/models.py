@@ -15,6 +15,7 @@ class Conversation(models.Model):
         CONFIRM_ADDRESS = "confirm_address", "Confirming typed address"
         AWAIT_DAY = "await_day", "Choosing the visit day"
         AWAIT_SLOT = "await_slot", "Choosing the visit hour"
+        AWAIT_FEEDBACK = "await_feedback", "Telling what went wrong"
         DONE = "done", "Done"
 
     lab = models.ForeignKey(Lab, on_delete=models.CASCADE, related_name="conversations")

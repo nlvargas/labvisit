@@ -32,6 +32,7 @@ class LabAdmin(admin.ModelAdmin):
                               "results_url"]}),
         ("Fonasa", {"fields": ["fonasa_level", "fonasa_bonus_from_price"]}),
         ("Payments", {"fields": ["show_online_payment", "deposit_percent", "deposit_min_clp", "deposit_required"]}),
+        ("Reviews", {"fields": ["ask_for_review", "google_review_url"]}),
         ("Demo", {"fields": ["track_visits"]}),
         ("Home visits", {"fields": ["latitude", "longitude", "visit_base_fee_clp", "visit_fee_per_km_clp",
                                     "max_visit_km", "booking_days_ahead", "min_notice_hours", "slot_minutes",

@@ -126,6 +126,10 @@ class Lab(models.Model):
     deposit_percent = models.PositiveSmallIntegerField(
         default=0, help_text="Share of the total that can be paid as a deposit (abono). 0 turns deposits off.")
     deposit_min_clp = models.PositiveIntegerField(default=0, help_text="Smallest deposit, in pesos.")
+    ask_for_review = models.BooleanField(
+        default=False, help_text="After each completed visit, ask on WhatsApp how it went (needs the survey template).")
+    google_review_url = models.URLField(
+        blank=True, help_text="Google 'write a review' link, sent to patients who rate the visit 4 or 5.")
     deposit_required = models.BooleanField(
         default=False, help_text="A booking stays unconfirmed until its deposit (or the total) is paid.")
 

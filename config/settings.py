@@ -174,6 +174,10 @@ WHATSAPP_VISIT_REMINDER_LANGUAGE = env("WHATSAPP_VISIT_REMINDER_LANGUAGE", defau
 WHATSAPP_VISIT_REMINDER_HOURS = (18, 21)
 # Same reminder with "Confirmo" and "Cambiar hora" quick replies; replaces the one above when set.
 WHATSAPP_VISIT_CONFIRM_TEMPLATE = env("WHATSAPP_VISIT_CONFIRM_TEMPLATE", default="")
+# "¿Cómo te fue?" with five quick replies, sent this long after a visit is marked done.
+WHATSAPP_REVIEW_TEMPLATE = env("WHATSAPP_REVIEW_TEMPLATE", default="")
+WHATSAPP_REVIEW_DELAY_HOURS = env.int("WHATSAPP_REVIEW_DELAY_HOURS", default=2)
+WHATSAPP_REVIEW_HOURS = (9, 21)
 # web bookings: confirmation right after booking, and one nudge to finish a booking left halfway (both templates)
 WHATSAPP_BOOKED_TEMPLATE = env("WHATSAPP_BOOKED_TEMPLATE", default="")
 WHATSAPP_NUDGE_TEMPLATE = env("WHATSAPP_NUDGE_TEMPLATE", default="")
