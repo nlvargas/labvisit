@@ -12,6 +12,7 @@ from django.utils import timezone
 from PIL import Image
 
 from catalog.models import Coverage, Exam, Price
+from catalog.templatetags.money import clp
 from labs.geo import distance_km, visit_fee
 from labs.models import Lab, OpeningHours
 
@@ -1061,3 +1062,61 @@ class DepositAndConfirmationTests(TestCase):
         near.refresh_from_db()
         self.assertFalse(near.paid_deposit)
         self.assertTrue(near.can_confirm)
+
+
+class PricesWhileChoosingTests(TestCase):
+    """Services show a price from step 2 on: the lowest across rates until one is chosen."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        cls.lab = Lab.objects.get(slug="biodata")
+
+    def manual_order(self):
+        self.client.post(reverse("start_manual"))
+        return Order.objects.get()
+
+    def test_from_prices_then_the_chosen_rate(self):
+        order = self.manual_order()
+        page = self.client.get(reverse("order", args=[order.public_id]))
+        self.assertContains(page, "Todavía no eliges exámenes. Búscalos aquí abajo.")
+        hemo = Exam.objects.get(lab=self.lab, name="Hemograma")
+        rates = list(Coverage.objects.filter(lab=self.lab, active=True))
+        lowest = min(a for a in (services.build_quote([hemo], c).lines[0].amount_clp for c in rates) if a is not None)
+        results = self.client.get(reverse("search_exams", args=[order.public_id]), {"q": "hemograma"})
+        self.assertContains(results, "<small>Desde</small>")
+        self.assertContains(results, clp(lowest))
+        self.client.post(reverse("add_exam", args=[order.public_id, hemo.pk]), HTTP_HX_REQUEST="true")
+        page = self.client.get(reverse("order", args=[order.public_id]))
+        self.assertContains(page, f"<small>Desde</small> {clp(lowest)}")
+        fonasa = Coverage.objects.get(lab=self.lab, kind="fonasa")
+        saved = self.client.post(reverse("order_details", args=[order.public_id]), {"coverage": fonasa.pk},
+                                 HTTP_HX_REQUEST="true")
+        self.assertContains(saved, 'id="lines" hx-swap-oob="outerHTML"')
+        self.assertContains(saved, clp(services.build_quote([hemo], fonasa).lines[0].amount_clp))
+        self.assertNotContains(saved, "Desde")
+
+    def test_single_rate_shows_exact_prices(self):
+        Coverage.objects.filter(lab=self.lab).exclude(kind="fonasa").update(active=False)
+        order = self.manual_order()
+        hemo = Exam.objects.get(lab=self.lab, name="Hemograma")
+        services.add_exam(order, hemo)
+        page = self.client.get(reverse("order", args=[order.public_id]))
+        price = services.build_quote([hemo], Coverage.objects.get(lab=self.lab, kind="fonasa")).lines[0].amount_clp
+        self.assertContains(page, clp(price))
+        self.assertNotContains(page, "<small>Desde</small>")
+
+
+class DisplayPriceTests(TestCase):
+    def test_same_price_on_every_rate_is_not_a_from_price(self):
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        lab = Lab.objects.get(slug="biodata")
+        exam = Exam.objects.get(lab=lab, name="Hemograma")
+        private = list(Coverage.objects.filter(lab=lab).exclude(kind="fonasa"))
+        Coverage.objects.filter(lab=lab, kind="fonasa").update(active=False)
+        for rate in private:
+            Price.objects.update_or_create(exam=exam, coverage=rate, defaults={"amount_clp": 7000})
+        if len(private) == 1:
+            other = Coverage.objects.create(lab=lab, name="Otra", kind="private")
+            Price.objects.create(exam=exam, coverage=other, amount_clp=7000)
+        self.assertEqual(services.display_prices(Lab.objects.get(pk=lab.pk), None, [exam])[exam.id], (7000, False))

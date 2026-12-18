@@ -54,12 +54,11 @@ def _lines_context(order):
     lines.sort(key=lambda line: not line.doubtful)
     with_exam = [line for line in lines if line.exam_id]
     selected = [line.exam for line in with_exam if line.selected]
-    if order.coverage:
-        # Every exam shows its price next to its name, also the ones left out, so toggling shows what it costs.
-        prices = {l.exam.id: l.amount_clp for l in services.build_quote([line.exam for line in with_exam],
-                                                                        order.coverage).lines}
-        for line in with_exam:
-            line.price_clp = prices.get(line.exam_id)
+    # Every exam shows its price next to its name, also the ones left out, so toggling shows what it costs. Before
+    # the rate is chosen it's the lowest one, as "Desde".
+    prices = services.display_prices(order.lab, order.coverage, [line.exam for line in with_exam])
+    for line in with_exam:
+        line.price_clp, line.price_from = prices.get(line.exam_id, (None, False))
     return {
         "order": order,
         "lines": lines,
@@ -219,7 +218,10 @@ def order_details(request, public_id):
         logger.info("Order %s: details set (coverage %s, address %s, %s km, visit $%s)", order.public_id,
                     order.coverage, "set" if order.address else "missing", order.distance_km, order.visit_fee_clp)
         if partial:
-            return render(request, "orders/partials/details_saved.html", {"order": order})
+            context = {"order": order}
+            if order.is_manual and "coverage" in form.changed_data:
+                context.update(_lines_context(order), lines_oob=True)
+            return render(request, "orders/partials/details_saved.html", context)
         return redirect("exams", public_id=order.public_id)
     if partial:
         return render(request, "orders/partials/details_saved.html", {"order": order, "form": form})
@@ -292,8 +294,10 @@ def search_exams(request, public_id):
     if q:
         suggestions = suggest_exams(Exam.objects.filter(lab=order.lab, active=True), q)
         selected_ids = set(order.lines.filter(selected=True).values_list("exam_id", flat=True))
+        prices = services.display_prices(order.lab, order.coverage, [s.exam for s in suggestions])
         for suggestion in suggestions:
             suggestion.selected = suggestion.exam.id in selected_ids
+            suggestion.price_clp, suggestion.price_from = prices.get(suggestion.exam.id, (None, False))
     return render(request, "orders/partials/search_results.html", {"order": order, "suggestions": suggestions, "q": q})
 
 

@@ -1,4 +1,4 @@
-<div id="lines">
+<div id="lines"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
 {% load money %}{% if to_review %}<p class="review-note">{% if to_review == 1 %}<strong>Revisa el primer {{ order.lab.vocab.item }}:</strong> no estamos seguros de haberlo leído bien.{% else %}<strong>Revisa los primeros {{ to_review }}:</strong> no estamos seguros de haberlos leído bien.{% endif %}</p>{% endif %}
 {% if lines %}<p class="lines-hint small muted">Puedes desmarcar los {{ order.lab.vocab.items }} que no necesitas ahora. <span class="count">{{ selected_count }} de {{ exam_count }} seleccionado{{ selected_count|pluralize }}</span></p>{% endif %}
 <ul class="lines">
@@ -9,7 +9,7 @@
                 hx-post="{% url 'toggle_line' order.public_id line.pk %}" hx-target="#lines" hx-swap="outerHTML">
           <span class="box" aria-hidden="true"></span>
           <span class="name">{{ line.exam.name }}</span>
-          {% if order.coverage %}<span class="line-price">{% if line.price_clp is not None %}{{ line.price_clp|clp }}{% else %}A confirmar{% endif %}</span>{% endif %}
+          <span class="line-price">{% if line.price_clp is not None %}{% if line.price_from %}<small>Desde</small> {% endif %}{{ line.price_clp|clp }}{% else %}A confirmar{% endif %}</span>
           <span class="action">{% if line.selected %}Quitar{% elif line.needs_confirmation %}Sí, es este{% else %}Incluir{% endif %}</span>
         </button>
         {% if line.needs_confirmation %}<span class="source">«{{ line.raw_text }}» ¿es este {{ order.lab.vocab.item }}? Márcalo si corresponde.</span>
@@ -31,9 +31,9 @@
       </li>
     {% endif %}
   {% empty %}
-    <li class="line empty muted">Aún no hay {{ order.lab.vocab.items }}. Búscalos abajo.</li>
+    <li class="lines-empty">Todavía no eliges {{ order.lab.vocab.items }}. Búscalos aquí abajo.</li>
   {% endfor %}
 </ul>
 </div>
 {% if clear_search %}<div id="search-results" hx-swap-oob="innerHTML"></div>{% endif %}
-{% if quote and request.headers.hx_request and request.headers.x_step != "details" %}{% include "orders/partials/price.html" with oob=True %}{% endif %}
+{% if quote and not oob and request.headers.hx_request and request.headers.x_step != "details" %}{% include "orders/partials/price.html" with oob=True %}{% endif %}

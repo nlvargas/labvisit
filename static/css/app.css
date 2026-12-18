@@ -541,3 +541,22 @@ a.step:hover { color: var(--ink); }
 .confirm-attendance .btn { margin-top: 0; }
 .badge-patient { background: #e6f4ec; color: #1d7a4b; }
 .badge-deposit { background: var(--warn-soft); color: var(--warn); }
+.lines-empty { list-style: none; margin: 0; padding: 6px 0; color: var(--muted); font-size: 15px; }
+.line-price small, .result-price small { font-size: 12px; font-weight: 400; color: var(--muted); margin-right: 2px; }
+.result { grid-template-columns: 1fr auto auto; }
+.result .result-price { grid-column: 2; grid-row: 1 / span 2; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.result .add { grid-column: 3; }
+.check .name { min-width: 0; }
+.check .action, .line-price { flex: none; }
+@media (max-width: 420px) {
+  .line { padding: 10px; }
+  .check { gap: 8px; }
+  .line-price + .action { margin-left: 6px; min-width: 0; }
+  .check .action { font-size: 12px; }
+  .check .name { overflow-wrap: anywhere; }
+  .line-price, .result-price { text-align: right; line-height: 1.2; }
+  .line-price small, .result-price small { display: block; margin: 0; }
+  .result { grid-template-columns: 1fr auto; row-gap: 2px; }
+  .result .result-price { grid-column: 2; grid-row: 1; }
+  .result .add { grid-column: 2; grid-row: 2; text-align: right; }
+}

@@ -212,6 +212,24 @@ def build_quote(exams, coverage, visit_fee_clp=0, visit_discount_clp=0):
     )
 
 
+def display_prices(lab, coverage, exams):
+    """{exam_id: (amount, from_price)} to show while choosing: the chosen rate's price, the only rate's, or the
+    lowest across rates ("Desde"). One quote per active rate, so the cost doesn't grow with the exams."""
+    exams = list(exams)
+    if not exams:
+        return {}
+    coverage = coverage or lab.single_coverage
+    if coverage is not None:
+        return {line.exam.id: (line.amount_clp, False) for line in build_quote(exams, coverage).lines}
+    amounts = {}
+    for rate in Coverage.objects.filter(lab=lab, active=True).select_related("lab"):
+        for line in build_quote(exams, rate).lines:
+            if line.amount_clp is not None:
+                amounts.setdefault(line.exam.id, set()).add(line.amount_clp)
+    return {exam.id: (min(amounts[exam.id]), len(amounts[exam.id]) > 1) if exam.id in amounts else (None, False)
+            for exam in exams}
+
+
 @dataclass
 class Prep:
     fasting_hours: int
