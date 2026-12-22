@@ -1,5 +1,5 @@
 {% load money %}
-<div id="price"{% if oob %} hx-swap-oob="true"{% endif %}{% if quote %} data-visit="{{ quote.visit_fee_clp }}" data-discount="{{ quote.visit_discount_clp }}"{% endif %}>
+<div id="price"{% if oob %} hx-swap-oob="true"{% endif %} data-item="{{ order.lab.vocab.item }}" data-items="{{ order.lab.vocab.items }}"{% if quote %} data-visit="{{ quote.visit_fee_clp }}" data-discount="{{ quote.visit_discount_clp }}"{% endif %}>
   {% if quote %}
   <table class="quote">
     <tfoot>

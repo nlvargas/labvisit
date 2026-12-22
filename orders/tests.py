@@ -958,6 +958,24 @@ class CarWashTests(TestCase):
                                                  faq="¿Usan agua?\nNo, es un lavado en seco.")
         cls.lab = Lab.objects.get(slug="lavado")
 
+    def test_service_menu_is_ticked_in_place(self):
+        self.post(reverse("start_manual"))
+        order = Order.objects.get(lab=self.lab)
+        mediano = Coverage.objects.get(lab=self.lab, name="Mediano")
+        Order.objects.filter(pk=order.pk).update(coverage=mediano, address="Apoquindo 1", visit_fee_clp=0)
+        page = self.get(reverse("exams", args=[order.public_id]))
+        self.assertContains(page, "¿Qué servicios necesitas?")
+        self.assertContains(page, "Tapicería")
+        self.assertContains(page, 'aria-pressed="false"', count=Exam.objects.filter(lab=self.lab, active=True).count())
+        self.assertNotContains(page, "data-search")
+        simple = Exam.objects.get(lab=self.lab, name="Combo Full Simple")
+        added = self.post(reverse("add_exam", args=[order.public_id, simple.pk]))
+        self.assertContains(added, 'aria-pressed="true"', count=1)
+        removed = self.post(reverse("toggle_line", args=[order.public_id, order.lines.get().pk]))
+        self.assertNotContains(removed, 'aria-pressed="true"')
+        with mock.patch("orders.views.SERVICE_MENU_MAX", 3):
+            self.assertContains(self.get(reverse("exams", args=[order.public_id])), "data-search")
+
     def get(self, url):
         return self.client.get(url, HTTP_HOST="lavado.localhost")
 

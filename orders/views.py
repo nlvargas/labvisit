@@ -33,6 +33,28 @@ def _order(request, public_id):
     return get_object_or_404(Order, public_id=public_id, lab=_lab(request))
 
 
+SERVICE_MENU_MAX = 40
+
+
+def _service_menu(order, lines):
+    """The whole service list by category, ticked where the order has it. None when it's too long to show at once."""
+    exams = list(Exam.objects.filter(lab=order.lab, active=True).order_by("id")[:SERVICE_MENU_MAX + 1])
+    if len(exams) > SERVICE_MENU_MAX:
+        return None
+    by_exam = {line.exam_id: line for line in lines if line.exam_id}
+    prices = services.display_prices(order.lab, order.coverage, exams)
+    groups = {}
+    for exam in exams:
+        price, price_from = prices.get(exam.pk, (None, False))
+        line = by_exam.get(exam.pk)
+        groups.setdefault(exam.category or order.lab.vocab.items_cap, []).append(
+            {"exam": exam, "line": line, "selected": bool(line and line.selected),
+             "price_clp": price, "price_from": price_from})
+    for items in groups.values():
+        items.sort(key=lambda item: (item["price_clp"] is None, item["price_clp"] or 0, item["exam"].name))
+    return groups
+
+
 def _lines_context(order):
     lines = list(order.lines.select_related("exam"))
     ids = {c["exam_id"] for line in lines for c in line.candidates}
@@ -62,6 +84,7 @@ def _lines_context(order):
     return {
         "order": order,
         "lines": lines,
+        "service_menu": _service_menu(order, lines) if order.is_service_booking else None,
         "to_review": sum(1 for line in lines if line.needs_confirmation or (line.exam_id is None and line.raw_text)),
         "exam_count": len(with_exam),
         "selected_count": len(selected),

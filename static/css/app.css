@@ -560,3 +560,11 @@ a.step:hover { color: var(--ink); }
   .result .result-price { grid-column: 2; grid-row: 1; }
   .result .add { grid-column: 2; grid-row: 2; text-align: right; }
 }
+.menu-title { margin: 22px 0 -4px; font-size: 15px; }
+.service-menu .line { padding: 0; }
+.service-menu .check { padding: 12px; }
+.service-menu .check .name small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.service-menu .is-off .name { color: inherit; text-decoration: none; }
+.service-menu .is-off .line-price { color: inherit; font-weight: 600; }
+.service-menu .is-off .action { color: var(--accent-text); }
+@media (max-width: 480px) { .service-menu .action { display: none; } }

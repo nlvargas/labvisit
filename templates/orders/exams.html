@@ -8,7 +8,7 @@
 <div class="checkout-main">
 <section class="card">
   <div class="exams-head">
-    <h1>{% if order.is_service_booking and not lines %}¿Qué {{ order.lab.vocab.items }} necesitas?{% else %}Revisa tus {{ order.lab.vocab.items }}{% endif %}</h1>
+    <h1>{% if service_menu or order.is_service_booking and not lines %}¿Qué {{ order.lab.vocab.items }} necesitas?{% else %}Revisa tus {{ order.lab.vocab.items }}{% endif %}</h1>
     {% if order.file %}{% if "image" in order.content_type %}<a class="order-thumb" href="{% url 'order_file' order.public_id %}" target="_blank" rel="noopener" data-lightbox aria-label="Ver la foto de tu orden"><img src="{% url 'order_file' order.public_id %}" alt="Tu orden médica"><span>Ver orden</span></a>
     {% else %}<a class="order-pdf small" href="{% url 'order_file' order.public_id %}" target="_blank" rel="noopener">Ver tu orden (PDF)</a>{% endif %}{% endif %}
   </div>
@@ -20,6 +20,8 @@
     <p class="notice">El archivo no parece una orden médica. Busca abajo los {{ order.lab.vocab.items }} que necesitas.</p>
   {% elif order.file %}
     <p class="muted">Los leímos de tu orden. Compáralos con el papel y corrige lo que haga falta.</p>
+  {% elif service_menu %}
+    <p class="muted">Marca uno o más y elige tu hora.</p>
   {% else %}
     <p class="muted">Busca y agrega los {{ order.lab.vocab.items }} que necesitas.</p>
   {% endif %}
@@ -35,7 +37,7 @@
 
   {% include "orders/partials/lines.html" %}
 
-  {% include "orders/partials/exam_search.html" %}
+  {% if not service_menu %}{% include "orders/partials/exam_search.html" %}{% endif %}
 </section>
 </div>
 

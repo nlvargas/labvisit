@@ -1,0 +1,17 @@
+{% load money %}
+{% for category, items in service_menu.items %}
+{% if service_menu|length > 1 %}<h2 class="menu-title">{{ category }}</h2>{% endif %}
+<ul class="lines service-menu">
+  {% for item in items %}
+  <li id="service-{{ item.exam.pk }}" class="line {{ item.selected|yesno:'is-on,is-off' }}"{% if order.coverage %} data-price="{{ item.price_clp|default_if_none:'' }}"{% endif %}>
+    <button type="button" id="service-{{ item.exam.pk }}-toggle" class="check" aria-pressed="{{ item.selected|yesno:'true,false' }}" data-off="Agregar"
+            hx-post="{% if item.line %}{% url 'toggle_line' order.public_id item.line.pk %}{% else %}{% url 'add_exam' order.public_id item.exam.pk %}{% endif %}" hx-target="#lines" hx-swap="outerHTML">
+      <span class="box" aria-hidden="true"></span>
+      <span class="name">{{ item.exam.name }}{% if item.exam.description or item.exam.duration_min %}<small>{{ item.exam.description }}{% if item.exam.description and item.exam.duration_min %} {% endif %}{% if item.exam.duration_min %}{{ item.exam.duration_min }} min aprox.{% endif %}</small>{% endif %}</span>
+      <span class="line-price">{% if item.price_clp is not None %}{% if item.price_from %}<small>Desde</small> {% endif %}{{ item.price_clp|clp }}{% else %}A confirmar{% endif %}</span>
+      <span class="action">{{ item.selected|yesno:"Quitar,Agregar" }}</span>
+    </button>
+  </li>
+  {% endfor %}
+</ul>
+{% endfor %}

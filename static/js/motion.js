@@ -5,7 +5,7 @@
   const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
   // Exams found in the order appear one after another.
-  const lines = document.querySelector("#lines .lines");
+  const lines = document.querySelector("#lines .lines:not(.service-menu)");
   if (lines) {
     lines.querySelectorAll(".line").forEach((line, i) => line.style.setProperty("--d", `${Math.min(i * 50, 400)}ms`));
     lines.classList.add("stagger");
@@ -35,7 +35,7 @@
     line.classList.remove("is-ask");
     button.setAttribute("aria-pressed", String(on));
     const action = button.querySelector(".action");
-    if (action) action.textContent = on ? "Quitar" : "Incluir";
+    if (action) action.textContent = on ? "Quitar" : button.dataset.off || "Incluir";
     line.querySelector(".source")?.remove();
     const chosen = [...document.querySelectorAll("#lines .line.is-on")];
     const count = document.querySelector("#lines .lines-hint .count");
@@ -48,7 +48,7 @@
     const label = price.querySelector("[data-exams-label]");
     const totalCell = price.querySelector("tfoot tr:last-child .num");
     if (examsCell) examsCell.textContent = clp(exams);
-    if (label) label.textContent = chosen.length === 1 ? "1 examen" : `${chosen.length} exámenes`;
+    if (label) label.textContent = chosen.length === 1 ? `1 ${price.dataset.item}` : `${chosen.length} ${price.dataset.items}`;
     if (totalCell) {
       totalCell.textContent = clp(exams + Number(price.dataset.visit) - Number(price.dataset.discount || 0));
       replay(totalCell, "total-changed");

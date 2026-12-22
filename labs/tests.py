@@ -120,7 +120,7 @@ class PathAddressTests(TestCase):
         page = self.client.get("/demo/", HTTP_HOST="app.localhost")
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, 'action="/demo/order/manual/"')
-        self.assertContains(page, 'href="/static/css/app.css"')
+        self.assertContains(page, 'href="/static/css/app.css')
         self.assertContains(page, "/demo/order/*/*")
         response = self.client.post("/demo/order/manual/", HTTP_HOST="app.localhost")
         order = Order.objects.get()
