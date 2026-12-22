@@ -13,7 +13,7 @@ from PIL import Image
 
 from catalog.models import Coverage, Exam, Price
 from catalog.templatetags.money import clp
-from labs.geo import distance_km, visit_fee
+from labs.geo import Place, distance_km, visit_fee
 from labs.models import Lab, OpeningHours
 
 from .matching import CatalogIndex, normalize, split_entry
@@ -341,6 +341,39 @@ class FlowTests(TestCase):
         order.refresh_from_db()
         self.assertTrue(order.out_of_range)
         self.assertFalse(order.has_details)
+
+    def submit_typed_address(self, address, place):
+        order = Order.objects.create(lab=self.lab, status=Order.Status.READY)
+        coverage = Coverage.objects.get(lab=self.lab, kind="fonasa")
+        with mock.patch("orders.forms.geocode", return_value=place) as geocode:
+            response = self.client.post(reverse("order_details", args=[order.public_id]), {
+                "coverage": coverage.pk, "address": address, "contact_phone": "12345678"})
+        geocode.assert_called_once()
+        order.refresh_from_db()
+        return order, response
+
+    def test_typed_address_is_located(self):
+        place = Place(-33.43, -70.62, "Los Leones 100, Providencia", "pid", ("premise",))
+        order, response = self.submit_typed_address("Los Leones 100, Providencia", place)
+        self.assertRedirects(response, reverse("exams", args=[order.public_id]))
+        self.assertEqual((order.latitude, order.address_place_id), (-33.43, "pid"))
+        self.assertIsNotNone(order.distance_km)
+
+    def test_typed_address_google_cannot_find_continues(self):
+        order, response = self.submit_typed_address("Pasaje nuevo 12, Providencia", None)
+        self.assertRedirects(response, reverse("exams", args=[order.public_id]))
+        self.assertEqual(order.address, "Pasaje nuevo 12, Providencia")
+        self.assertIsNone(order.latitude)
+        self.assertEqual(order.visit_fee_clp, self.lab.visit_base_fee_clp)
+
+    def test_vague_match_far_away_is_ignored(self):
+        order, response = self.submit_typed_address("Pasaje Los Aromos", Place(-34.17, -70.74, "Rancagua", "pid", ("route",)))
+        self.assertRedirects(response, reverse("exams", args=[order.public_id]))
+        self.assertIsNone(order.latitude)
+
+    def test_typed_address_out_of_range_is_rejected(self):
+        order, response = self.submit_typed_address("Brasil 100, Rancagua", Place(-34.17, -70.74, "Rancagua", "pid", ("premise",)))
+        self.assertContains(response, "Por ahora no llegamos a esa dirección")
 
     def test_search_marks_selected(self):
         order = self.upload()

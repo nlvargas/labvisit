@@ -34,7 +34,8 @@ if (form) {
     const phone = !phoneInput || phoneInput.value.replace(/\D/g, "").length >= 8;
     const ready = !reading && coverage && address && phone && !outOfRange;
     button.disabled = !ready;
-    if (!coverage || !address) hint.textContent = addressInput ? "Completa tu sistema previsional y dirección para continuar." : "Elige tu sistema previsional para continuar.";
+    const missing = [!coverage && form.dataset.coverageName, !address && "la dirección"].filter(Boolean);
+    if (missing.length) hint.textContent = `Completa ${missing.join(" y ")} para continuar.`;
     else if (!phone) hint.textContent = "Déjanos tu teléfono para continuar.";
     else if (outOfRange) hint.textContent = "Elige una dirección dentro de la zona de cobertura.";
     else if (reading) hint.textContent = "Estamos terminando de leer tu orden…";

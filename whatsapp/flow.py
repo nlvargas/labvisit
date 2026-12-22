@@ -26,8 +26,6 @@ logger = logging.getLogger(__name__)
 State = Conversation.State
 RESTART_WORDS = {"reiniciar", "menu", "inicio", "empezar", "comenzar"}
 GREETINGS = {"hola", "holi", "ola", "buenas", "buenos", "buen", "alo", "hi", "hello", "saludos"}
-# Google place types that pin a single building: no need to ask the patient to confirm the address
-PRECISE_PLACE_TYPES = {"street_address", "premise", "subpremise"}
 EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf"}
 
 
@@ -505,7 +503,7 @@ def _typed_address(bot, conversation, text):
                               "visit_fee_clp", "apartment", "address_notes"])
     if order.visit_fee_clp is None:
         return _out_of_range(bot, conversation)
-    if PRECISE_PLACE_TYPES & set(place.types):
+    if place.is_precise:
         return _send_quote(bot, conversation, found=place.address)
     conversation.state = State.CONFIRM_ADDRESS
     distance = f" ({order.distance_km:.1f} km del laboratorio)".replace(".", ",") if order.distance_km is not None else ""

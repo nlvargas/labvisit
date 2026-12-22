@@ -8,6 +8,8 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 EARTH_RADIUS_KM = 6371.0
+# Google place types that pin a single building
+PRECISE_PLACE_TYPES = {"street_address", "premise", "subpremise"}
 
 
 def distance_km(lat1, lng1, lat2, lng2):
@@ -35,6 +37,10 @@ class Place:
     address: str
     place_id: str
     types: tuple = ()
+
+    @property
+    def is_precise(self):
+        return bool(PRECISE_PLACE_TYPES & set(self.types))
 
 
 def geocode(query, lab):

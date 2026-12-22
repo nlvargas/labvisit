@@ -1,5 +1,7 @@
 const mapsConfig = document.querySelector("[data-maps]");
 
+const manualFallbacks = [];
+
 function setupAddressField(field, libs) {
   const input = field.querySelector("input[name=address]");
   const lat = field.querySelector("input[name=latitude]");
@@ -10,16 +12,21 @@ function setupAddressField(field, libs) {
   const slot = field.querySelector("[data-autocomplete-slot]");
   const mapBox = field.querySelector("[data-address-map]");
   const mapHint = field.querySelector("[data-map-hint]");
+  const manualButton = field.querySelector("[data-address-manual]");
+  const searchButton = field.querySelector("[data-address-search]");
 
   const changed = () => input.dispatchEvent(new Event("change", { bubbles: true }));
 
-  input.addEventListener("input", () => {
-    lat.value = "";
-    lng.value = "";
-    placeId.value = "";
-  });
-
-  if (!libs) return;
+  if (!libs) {
+    input.addEventListener("input", () => {
+      lat.value = "";
+      lng.value = "";
+      placeId.value = "";
+      mapBox.hidden = true;
+      mapHint.hidden = true;
+    });
+    return;
+  }
   const { places, maps, marker } = libs;
 
   const labLat = Number(mapsConfig.dataset.labLat);
@@ -32,7 +39,42 @@ function setupAddressField(field, libs) {
   autocomplete.style.colorScheme = "light";
   autocomplete.id = `${input.id}-autocomplete`;
   slot.append(autocomplete);
-  input.hidden = true;
+
+  let searchWorks = true;
+  const setMode = (mode) => {
+    current.hidden = mode !== "current";
+    slot.hidden = mode !== "search";
+    input.hidden = mode !== "manual";
+    manualButton.hidden = mode !== "search";
+    searchButton.hidden = mode !== "manual" || !searchWorks;
+  };
+
+  const showCurrent = () => {
+    currentText.textContent = input.value;
+    setMode("current");
+  };
+
+  const writeManually = () => {
+    const typed = (autocomplete.value || "").trim();
+    const hadFocus = slot.contains(document.activeElement);
+    if (typed && typed !== input.value) {
+      input.value = typed;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    setMode("manual");
+    return hadFocus;
+  };
+
+  const searchFailed = () => {
+    if (!searchWorks) return;
+    searchWorks = false;
+    if (!slot.hidden) {
+      if (writeManually()) input.focus();
+    } else {
+      searchButton.hidden = true;
+    }
+  };
+  manualFallbacks.push(searchFailed);
 
   let map = null;
   let pin = null;
@@ -61,30 +103,41 @@ function setupAddressField(field, libs) {
     }
   };
 
-  const showCurrent = (text) => {
-    currentText.textContent = text;
-    current.hidden = !text;
-    slot.hidden = Boolean(text);
-  };
-  showCurrent(input.value);
+  if (document.activeElement === input) setMode("manual");
+  else if (input.value) showCurrent();
+  else setMode("search");
   if (input.value && lat.value && lng.value) {
     showMap({ lat: Number(lat.value), lng: Number(lng.value) });
   }
 
-  field.querySelector("[data-address-change]").addEventListener("click", () => showCurrent(""));
+  field.querySelector("[data-address-change]").addEventListener("click", () => setMode(searchWorks ? "search" : "manual"));
+  manualButton.addEventListener("click", () => {
+    writeManually();
+    input.focus();
+  });
+  searchButton.addEventListener("click", () => setMode("search"));
 
+  autocomplete.addEventListener("gmp-error", searchFailed);
   autocomplete.addEventListener("gmp-select", async ({ placePrediction }) => {
     const place = placePrediction.toPlace();
-    await place.fetchFields({ fields: ["formattedAddress", "location"] });
+    try {
+      await place.fetchFields({ fields: ["formattedAddress", "location"] });
+    } catch (error) {
+      console.error("Google Maps could not load the place", error);
+      searchFailed();
+      return;
+    }
     input.value = place.formattedAddress;
     lat.value = place.location.lat();
     lng.value = place.location.lng();
     placeId.value = place.id;
-    showCurrent(place.formattedAddress);
+    showCurrent();
     showMap({ lat: place.location.lat(), lng: place.location.lng() });
     changed();
   });
 }
+
+window.gm_authFailure = () => manualFallbacks.forEach((fail) => fail());
 
 window.initAddressFields = async () => {
   try {

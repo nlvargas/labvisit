@@ -6,6 +6,8 @@
   </div>
   <div class="address-autocomplete" data-autocomplete-slot></div>
   {{ form.address }}
+  <button type="button" class="link small" data-address-manual hidden>¿No la encuentras? Escríbela a mano</button>
+  <button type="button" class="link small" data-address-search hidden>Buscar en el mapa</button>
   {{ form.address_place_id }}{{ form.latitude }}{{ form.longitude }}
   <div class="address-map" data-address-map hidden></div>
   <p class="muted small" data-map-hint hidden>Si el pin no quedó justo en tu casa, arrástralo.</p>

@@ -2,7 +2,7 @@ from django import forms
 
 from catalog.insurers import ISAPRES
 from catalog.models import Coverage
-from labs.geo import distance_km, visit_fee
+from labs.geo import distance_km, geocode, visit_fee
 
 from .models import Order
 from .rut import format_rut
@@ -96,12 +96,25 @@ class OrderDetailsForm(forms.ModelForm):
             data["latitude"] = data["longitude"] = None
             self.visit_fee_clp = 0
             return data
+        if self.require_all and data.get("address") and data["latitude"] is None:
+            self._locate_typed_address(data)
         if data["latitude"] is not None and lab.latitude is not None:
             self.distance_km = round(distance_km(lab.latitude, lab.longitude, data["latitude"], data["longitude"]), 1)
         self.visit_fee_clp = visit_fee(lab, self.distance_km) if data.get("address") else None
         if data.get("address") and self.visit_fee_clp is None and self.fields["address"].required:
             self.add_error("address", f"Por ahora no llegamos a esa dirección: está a más de {lab.max_visit_km:g} km.")
         return data
+
+    def _locate_typed_address(self, data):
+        """Pins an address written by hand. When Google can't pin it, the booking goes on without a location."""
+        place = geocode(data["address"], self.lab)
+        if place is None:
+            return
+        in_range = self.lab.latitude is None or visit_fee(self.lab, distance_km(
+            self.lab.latitude, self.lab.longitude, place.latitude, place.longitude)) is not None
+        if in_range or place.is_precise:
+            data["latitude"], data["longitude"] = place.latitude, place.longitude
+            data["address_place_id"] = place.place_id
 
     def save(self, commit=True):
         order = super().save(commit=False)

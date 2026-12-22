@@ -21,7 +21,7 @@
 
 <form class="card" method="post" action="{% url 'order_details' order.public_id %}"
       hx-post="{% url 'order_details' order.public_id %}" hx-trigger="change" hx-target="#details-saved" hx-swap="innerHTML"
-      data-details-form>
+      data-details-form data-coverage-name="{{ order.lab.vocab.coverage_missing }}">
   {% csrf_token %}
   <h1>{{ order.lab.details_title }}</h1>
   {% if order.details_prefilled %}<p class="prefill-note small">Completamos estos datos con los de tu última reserva. Si cambiaron, modifícalos aquí.</p>{% endif %}
@@ -30,8 +30,8 @@
   <button type="submit" class="btn primary" data-continue disabled>Continuar</button>
   <p class="muted small center" data-continue-hint>Completa estos datos para continuar.</p>
 </form>
-<script src="{% static 'js/details.js' %}" defer></script>
-{% if order.lab.home_visits %}<script src="{% static 'js/address.js' %}" defer></script>{% endif %}
+<script src="{% static 'js/details.js' %}?v=2" defer></script>
+{% if order.lab.home_visits %}<script src="{% static 'js/address.js' %}?v=2" defer></script>{% endif %}
 {% if maps_key and order.lab.home_visits %}
 <div hidden data-maps data-key="{{ maps_key }}" data-map-id="{{ maps_map_id }}" data-lab-lat="{{ lab_lat|default_if_none:''|stringformat:'s' }}" data-lab-lng="{{ lab_lng|default_if_none:''|stringformat:'s' }}"></div>
 {% endif %}

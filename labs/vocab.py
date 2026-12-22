@@ -34,14 +34,15 @@ VOCAB = {
         done="Lavado realizado.", results="", patient_data="Tus datos",
         address_question="¿Dónde está el vehículo?",
         coverage_label="Vehículo", coverage_question="¿De qué tamaño es tu vehículo?",
-        coverage_error="Elige el tamaño de tu vehículo.", coverage_phrase="Vehículo {}.",
+        coverage_error="Elige el tamaño de tu vehículo.", coverage_missing="el tamaño de tu vehículo",
+        coverage_phrase="Vehículo {}.",
     ),
 }
 
 # Defaults for businesses that charge by health coverage.
 COMMON = dict(
     ask_rut=True, coverage_label="Previsión", coverage_question="¿Cuál es tu sistema previsional de salud?",
-    coverage_error="Elige tu sistema previsional.", coverage_phrase="Con {}.",
+    coverage_error="Elige tu sistema previsional.", coverage_missing="tu sistema previsional", coverage_phrase="Con {}.",
 )
 
 
