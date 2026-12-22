@@ -26,6 +26,14 @@ VOCAB = {
         done="Atención realizada.", results="Resultados", patient_data="Datos del paciente",
         address_question="¿Dónde te atendemos?",
     ),
+    "nursing": dict(
+        service="enfermería", item="servicio", items="servicios", items_cap="Servicios",
+        document="", patient="paciente", patient_cap="Paciente",
+        name_label="Nombre completo del paciente", rut_label="RUT del paciente",
+        search_hint="Ej: curación, inyección, sonda", typed_example="curación de herida, inyección intramuscular",
+        done="Atención realizada.", results="Resultados", patient_data="Datos del paciente",
+        address_question="¿Dónde atendemos al paciente?",
+    ),
     "carwash": dict(
         service="lavado", item="servicio", items="servicios", items_cap="Servicios",
         document="", patient="cliente", patient_cap="Cliente",

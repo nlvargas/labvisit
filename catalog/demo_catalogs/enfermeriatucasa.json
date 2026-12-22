@@ -1,0 +1,286 @@
+{
+ "settings": {
+  "visit_base_fee_clp": 0,
+  "visit_fee_per_km_clp": 0,
+  "max_visit_km": 35,
+  "min_notice_hours": 3,
+  "booking_days_ahead": 14,
+  "service_base_min": 10,
+  "service_per_tube_min": 0,
+  "service_container_min": 0,
+  "fonasa_level": null,
+  "fonasa_bonus_from_price": false,
+  "show_online_payment": true,
+  "track_visits": true,
+  "show_landing": true,
+  "service_area": "Santiago, todas las comunas",
+  "whatsapp": "+56 9 2241 9917",
+  "hero_static": "labs/hero/enfermeriatucasa.jpg",
+  "headline": "Enfermería profesional a domicilio",
+  "about": "Profesionales acreditados por la Superintendencia de Salud llegan a tu casa para curaciones, sueros, inyecciones, sondas y electrocardiogramas.",
+  "highlights": "Profesionales acreditados\nInsumos básicos incluidos\nMás de 1.000 pacientes atendidos\nSoporte después de la atención",
+  "faq": "¿Los profesionales están acreditados?\nSí. Todos son titulados y tienen registro en la Superintendencia de Salud.\n\n¿Qué incluye el valor de la visita?\nLa atención profesional en tu domicilio y los insumos básicos de enfermería necesarios.\n\n¿Tienen descuento por Fonasa?\nSí. Elige Fonasa al reservar y te confirmamos el descuento.\n\n¿Cuánto dura una visita?\nDepende del procedimiento. Generalmente entre 30 y 60 minutos.\n\n¿Me atiende siempre la misma persona?\nSiempre que sea posible, para dar continuidad a tu tratamiento.\n\n¿Pueden emitir recetas?\nSí, contamos con médicos que pueden emitirlas cuando el tratamiento lo requiere."
+ },
+ "coverages": [
+  {
+   "name": "Fonasa",
+   "kind": "fonasa",
+   "hint": "con descuento, te lo confirmamos"
+  },
+  {
+   "name": "Isapre",
+   "kind": "isapre",
+   "hint": "con boleta para reembolso"
+  },
+  {
+   "name": "Particular",
+   "kind": "private"
+  }
+ ],
+ "services": [
+  {
+   "name": "Curación simple",
+   "category": "Curaciones de heridas",
+   "description": "Heridas operatorias o superficiales. Valor referencial.",
+   "duration_min": 30,
+   "synonyms": [
+    "herida",
+    "operatoria",
+    "puntos"
+   ],
+   "prices": {
+    "Fonasa": 25000,
+    "Isapre": 25000,
+    "Particular": 25000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación avanzada",
+   "category": "Curaciones de heridas",
+   "description": "Úlceras varicosas, arteriales y heridas complejas. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "úlcera",
+    "várices"
+   ],
+   "prices": {
+    "Fonasa": 35000,
+    "Isapre": 35000,
+    "Particular": 35000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de pie diabético",
+   "category": "Curaciones de heridas",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "diabetes",
+    "pie"
+   ],
+   "prices": {
+    "Fonasa": 35000,
+    "Isapre": 35000,
+    "Particular": 35000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de escaras",
+   "category": "Curaciones de heridas",
+   "description": "Lesiones por presión. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "lesión por presión",
+    "escara"
+   ],
+   "prices": {
+    "Fonasa": 35000,
+    "Isapre": 35000,
+    "Particular": 35000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de quemaduras",
+   "category": "Curaciones de heridas",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "quemadura"
+   ],
+   "prices": {
+    "Fonasa": 30000,
+    "Isapre": 30000,
+    "Particular": 30000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Inyección intramuscular",
+   "category": "Inyecciones",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 20,
+   "synonyms": [
+    "inyectable",
+    "im"
+   ],
+   "prices": {
+    "Fonasa": 20000,
+    "Isapre": 20000,
+    "Particular": 20000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Inyección subcutánea",
+   "category": "Inyecciones",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 20,
+   "synonyms": [
+    "sc",
+    "anticoagulante"
+   ],
+   "prices": {
+    "Fonasa": 20000,
+    "Isapre": 20000,
+    "Particular": 20000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Inmuno-Boost & Energía",
+   "category": "Sueroterapia",
+   "description": "Vitamina C y complejo B.",
+   "duration_min": 60,
+   "synonyms": [
+    "suero",
+    "vitamina c"
+   ],
+   "prices": {
+    "Fonasa": 95000,
+    "Isapre": 95000,
+    "Particular": 95000
+   }
+  },
+  {
+   "name": "Relax & Sueño Profundo",
+   "category": "Sueroterapia",
+   "description": "5-HTP y complejo B concentrado.",
+   "duration_min": 60,
+   "synonyms": [
+    "suero"
+   ],
+   "prices": {
+    "Fonasa": 110000,
+    "Isapre": 110000,
+    "Particular": 110000
+   }
+  },
+  {
+   "name": "Detox & Antiage GLOW",
+   "category": "Sueroterapia",
+   "description": "Glutatión y vitamina C.",
+   "duration_min": 60,
+   "synonyms": [
+    "suero",
+    "glutatión"
+   ],
+   "prices": {
+    "Fonasa": 125000,
+    "Isapre": 125000,
+    "Particular": 125000
+   }
+  },
+  {
+   "name": "SOS Anti-Caña",
+   "category": "Sueroterapia",
+   "description": "5-HTP, glutatión y rehidratación.",
+   "duration_min": 60,
+   "synonyms": [
+    "suero",
+    "resaca"
+   ],
+   "prices": {
+    "Fonasa": 130000,
+    "Isapre": 130000,
+    "Particular": 130000
+   }
+  },
+  {
+   "name": "Inmune & Vitalidad VIP",
+   "category": "Sueroterapia",
+   "description": "Vitamina C, complejo B y glutatión.",
+   "duration_min": 60,
+   "synonyms": [
+    "suero"
+   ],
+   "prices": {
+    "Fonasa": 145000,
+    "Isapre": 145000,
+    "Particular": 145000
+   }
+  },
+  {
+   "name": "Instalación o cambio de sonda Foley",
+   "category": "Sondas",
+   "description": "Insumos incluidos. Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "sonda urinaria",
+    "catéter"
+   ],
+   "prices": {
+    "Fonasa": 40000,
+    "Isapre": 40000,
+    "Particular": 40000
+   }
+  },
+  {
+   "name": "Retiro de sonda Foley",
+   "category": "Sondas",
+   "description": "Valor referencial.",
+   "duration_min": 20,
+   "synonyms": [
+    "sonda urinaria"
+   ],
+   "prices": {
+    "Fonasa": 25000,
+    "Isapre": 25000,
+    "Particular": 25000
+   }
+  },
+  {
+   "name": "Instalación de sonda nasogástrica",
+   "category": "Sondas",
+   "description": "Insumos incluidos. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "sng"
+   ],
+   "prices": {
+    "Fonasa": 45000,
+    "Isapre": 45000,
+    "Particular": 45000
+   }
+  },
+  {
+   "name": "Electrocardiograma",
+   "category": "Exámenes",
+   "description": "Adultos y niños, con informe el mismo día. Valor referencial.",
+   "duration_min": 30,
+   "synonyms": [
+    "ecg",
+    "corazón"
+   ],
+   "prices": {
+    "Fonasa": 35000,
+    "Isapre": 35000,
+    "Particular": 35000
+   },
+   "prep_text": "Usa ropa cómoda y evita cremas en el pecho ese día."
+  }
+ ]
+}

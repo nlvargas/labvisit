@@ -1,0 +1,213 @@
+{
+ "settings": {
+  "visit_base_fee_clp": 0,
+  "visit_fee_per_km_clp": 0,
+  "max_visit_km": 35,
+  "min_notice_hours": 3,
+  "booking_days_ahead": 14,
+  "service_base_min": 10,
+  "service_per_tube_min": 0,
+  "service_container_min": 0,
+  "fonasa_level": null,
+  "fonasa_bonus_from_price": false,
+  "show_online_payment": true,
+  "track_visits": true,
+  "show_landing": true,
+  "service_area": "Santiago, todas las comunas",
+  "whatsapp": "+56 9 6803 7252",
+  "hero_static": "labs/hero/cuidadosentuhogar.jpg",
+  "instagram_url": "https://www.instagram.com/enfermeria_tuhogar/",
+  "headline": "Curaciones avanzadas a domicilio",
+  "about": "Enfermeras acreditadas y especialistas en heridas te atienden en tu casa, en todo Santiago, con todos los insumos necesarios.",
+  "highlights": "Especialistas en heridas\nEnfermeras acreditadas\nInsumos incluidos\nAtención por Fonasa",
+  "faq": "¿Tengo descuento si me atiendo por Fonasa?\nSí. Elige Fonasa al reservar y revisamos tu caso.\n\nSi tengo Isapre, ¿puedo reembolsar?\nSí. Con la boleta que entrega la enfermera puedes reembolsar la orden médica de curaciones.\n\n¿Tengo que comprar los insumos?\nNo. La enfermera lleva los insumos que se requieren según el estado de la herida.\n\n¿Cómo puedo pagar?\nCon Redcompra, transferencia o efectivo.\n\n¿Dónde atienden?\nEn todo Santiago, de lunes a sábado."
+ },
+ "coverages": [
+  {
+   "name": "Fonasa",
+   "kind": "fonasa",
+   "hint": "con descuento, te lo confirmamos"
+  },
+  {
+   "name": "Isapre",
+   "kind": "isapre",
+   "hint": "con boleta para reembolso"
+  },
+  {
+   "name": "Particular",
+   "kind": "private"
+  }
+ ],
+ "services": [
+  {
+   "name": "Curación post operatoria",
+   "category": "Curaciones",
+   "description": "Revisión y limpieza estéril de la herida.",
+   "duration_min": 40,
+   "synonyms": [
+    "operación",
+    "cirugía",
+    "herida operatoria"
+   ],
+   "prices": {
+    "Fonasa": 29990,
+    "Isapre": 29990,
+    "Particular": 29990
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de pie diabético",
+   "category": "Curaciones",
+   "description": "",
+   "duration_min": 45,
+   "synonyms": [
+    "diabetes",
+    "pie"
+   ],
+   "prices": {
+    "Fonasa": 29990,
+    "Isapre": 29990,
+    "Particular": 29990
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de úlcera venosa",
+   "category": "Curaciones",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "várices",
+    "úlcera"
+   ],
+   "prices": {
+    "Fonasa": 32990,
+    "Isapre": 32990,
+    "Particular": 32990
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de úlcera arterial",
+   "category": "Curaciones",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "úlcera"
+   ],
+   "prices": {
+    "Fonasa": 32990,
+    "Isapre": 32990,
+    "Particular": 32990
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de escaras",
+   "category": "Curaciones",
+   "description": "Lesiones por presión. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "lesión por presión"
+   ],
+   "prices": {
+    "Fonasa": 34990,
+    "Isapre": 34990,
+    "Particular": 34990
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de quemaduras",
+   "category": "Curaciones",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "quemadura"
+   ],
+   "prices": {
+    "Fonasa": 29990,
+    "Isapre": 29990,
+    "Particular": 29990
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de desgarro de piel",
+   "category": "Curaciones",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "skin tear",
+    "piel"
+   ],
+   "prices": {
+    "Fonasa": 29990,
+    "Isapre": 29990,
+    "Particular": 29990
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Retiro de puntos",
+   "category": "Procedimientos",
+   "description": "En los días que indicó tu médico.",
+   "duration_min": 30,
+   "synonyms": [
+    "suturas",
+    "puntos"
+   ],
+   "prices": {
+    "Fonasa": 26990,
+    "Isapre": 26990,
+    "Particular": 26990
+   }
+  },
+  {
+   "name": "Inyección intramuscular",
+   "category": "Procedimientos",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 20,
+   "synonyms": [
+    "inyectable"
+   ],
+   "prices": {
+    "Fonasa": 19990,
+    "Isapre": 19990,
+    "Particular": 19990
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Inyección subcutánea",
+   "category": "Procedimientos",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 20,
+   "synonyms": [
+    "anticoagulante"
+   ],
+   "prices": {
+    "Fonasa": 19990,
+    "Isapre": 19990,
+    "Particular": 19990
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Instalación o cambio de sonda",
+   "category": "Procedimientos",
+   "description": "Procedimiento estéril. Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "sonda foley",
+    "nasogástrica"
+   ],
+   "prices": {
+    "Fonasa": 39990,
+    "Isapre": 39990,
+    "Particular": 39990
+   }
+  }
+ ]
+}
