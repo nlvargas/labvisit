@@ -32,10 +32,13 @@ if (form) {
     const outOfRange = form.querySelector("[data-out-of-range]");
     const phoneInput = form.querySelector("input[name=contact_phone]");
     const phone = !phoneInput || phoneInput.value.replace(/\D/g, "").length >= 8;
-    const ready = !reading && coverage && address && phone && !outOfRange;
+    const nameInput = form.querySelector("input[name=patient_name]");
+    const name = !nameInput || nameInput.value.trim().length >= 3;
+    const ready = !reading && coverage && address && name && phone && !outOfRange;
     button.disabled = !ready;
     const missing = [!coverage && form.dataset.coverageName, !address && "la dirección"].filter(Boolean);
     if (missing.length) hint.textContent = `Completa ${missing.join(" y ")} para continuar.`;
+    else if (!name) hint.textContent = `Completa «${nameInput.labels[0].textContent.trim()}» para continuar.`;
     else if (!phone) hint.textContent = "Déjanos tu teléfono para continuar.";
     else if (outOfRange) hint.textContent = "Elige una dirección dentro de la zona de cobertura.";
     else if (reading) hint.textContent = "Estamos terminando de leer tu orden…";

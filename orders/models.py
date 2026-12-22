@@ -132,6 +132,11 @@ class Order(models.Model):
         return not self.file and not self.is_reading
 
     @property
+    def is_service_booking(self):
+        """No medical order and not a lab: step 2 asks only for the customer, services are picked in step 3."""
+        return self.is_manual and self.lab.business != "lab"
+
+    @property
     def is_booked(self):
         return self.slot_start is not None
 

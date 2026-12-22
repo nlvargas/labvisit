@@ -8,6 +8,9 @@
   <div id="reading-status">{% include "orders/partials/reading_status.html" %}</div>
 </section>
 {% include "orders/partials/pending_upload.html" %}
+{% elif order.is_service_booking %}
+<div hidden data-reading-state="done"></div>
+{% if order.error == "upload_rejected" or order.error == "upload_lost" %}<p class="notice small">No recibimos el archivo de tu orden. <a href="{% url 'start' %}">Súbela de nuevo</a> o elige los {{ order.lab.vocab.items }} en el siguiente paso.</p>{% endif %}
 {% else %}
 <section class="card" hx-headers='{"X-Step": "details"}'>
   <h2>¿Qué {{ order.lab.vocab.items }} {% if order.lab.vocab.document %}te pidieron{% else %}necesitas{% endif %}?</h2>
@@ -30,7 +33,7 @@
   <button type="submit" class="btn primary" data-continue disabled>Continuar</button>
   <p class="muted small center" data-continue-hint>Completa estos datos para continuar.</p>
 </form>
-<script src="{% static 'js/details.js' %}?v=2" defer></script>
+<script src="{% static 'js/details.js' %}?v=3" defer></script>
 {% if order.lab.home_visits %}<script src="{% static 'js/address.js' %}?v=2" defer></script>{% endif %}
 {% if maps_key and order.lab.home_visits %}
 <div hidden data-maps data-key="{{ maps_key }}" data-map-id="{{ maps_map_id }}" data-lab-lat="{{ lab_lat|default_if_none:''|stringformat:'s' }}" data-lab-lng="{{ lab_lng|default_if_none:''|stringformat:'s' }}"></div>

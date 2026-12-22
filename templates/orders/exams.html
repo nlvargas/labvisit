@@ -8,7 +8,7 @@
 <div class="checkout-main">
 <section class="card">
   <div class="exams-head">
-    <h1>Revisa tus {{ order.lab.vocab.items }}</h1>
+    <h1>{% if order.is_service_booking and not lines %}¿Qué {{ order.lab.vocab.items }} necesitas?{% else %}Revisa tus {{ order.lab.vocab.items }}{% endif %}</h1>
     {% if order.file %}{% if "image" in order.content_type %}<a class="order-thumb" href="{% url 'order_file' order.public_id %}" target="_blank" rel="noopener" data-lightbox aria-label="Ver la foto de tu orden"><img src="{% url 'order_file' order.public_id %}" alt="Tu orden médica"><span>Ver orden</span></a>
     {% else %}<a class="order-pdf small" href="{% url 'order_file' order.public_id %}" target="_blank" rel="noopener">Ver tu orden (PDF)</a>{% endif %}{% endif %}
   </div>
@@ -24,14 +24,14 @@
     <p class="muted">Busca y agrega los {{ order.lab.vocab.items }} que necesitas.</p>
   {% endif %}
 
-  {% if order.patient_name or order.patient_rut or order.doctor_name %}
+  {% if not order.is_service_booking %}{% if order.patient_name or order.patient_rut or order.doctor_name %}
   <dl class="order-meta">
     {% if order.patient_name %}<div><dt>{{ order.lab.vocab.patient_cap }}</dt><dd>{{ order.patient_name }}</dd></div>{% endif %}
     {% if order.patient_rut %}<div><dt>RUT</dt><dd>{{ order.patient_rut }}{% if not order.patient_rut_valid %} <span class="warn small">revísalo, no parece válido</span>{% endif %}</dd></div>{% endif %}
     {% if order.doctor_name %}<div><dt>Médico</dt><dd>{{ order.doctor_name }}</dd></div>{% endif %}
     {% if order.order_date %}<div><dt>Fecha de la orden</dt><dd>{{ order.order_date }}</dd></div>{% endif %}
   </dl>
-  {% endif %}
+  {% endif %}{% endif %}
 
   {% include "orders/partials/lines.html" %}
 

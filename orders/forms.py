@@ -53,6 +53,10 @@ class OrderDetailsForm(forms.ModelForm):
         self.fields.update(phone_fields())
         self.fields["contact_phone"].label = "Tu teléfono"
         self.fields["contact_phone"].required = require_all
+        if self.instance.pk and self.instance.is_service_booking:
+            self.fields["patient_name"] = patient_name_field(lab.vocab)
+            self.fields["patient_name"].required = require_all
+            self.initial["patient_name"] = self.instance.patient_name
         if self.instance and self.instance.contact_phone and not self.is_bound:
             self.initial["phone_country"], self.initial["contact_phone"] = split_phone(self.instance.contact_phone)
         self.lab = lab
@@ -105,6 +109,14 @@ class OrderDetailsForm(forms.ModelForm):
             self.add_error("address", f"Por ahora no llegamos a esa dirección: está a más de {lab.max_visit_km:g} km.")
         return data
 
+    def clean_patient_name(self):
+        name = " ".join(self.cleaned_data["patient_name"].split())
+        if len(name) < 3:
+            if self.require_all:
+                raise forms.ValidationError("Escribe el nombre completo.")
+            return ""
+        return name
+
     def _locate_typed_address(self, data):
         """Pins an address written by hand. When Google can't pin it, the booking goes on without a location."""
         place = geocode(data["address"], self.lab)
@@ -120,6 +132,8 @@ class OrderDetailsForm(forms.ModelForm):
         order = super().save(commit=False)
         if self.cleaned_data.get("contact_phone"):
             order.contact_phone = self.cleaned_data["contact_phone"]
+        if "patient_name" in self.cleaned_data:
+            order.patient_name = self.cleaned_data["patient_name"]
         order.distance_km = self.distance_km
         order.visit_fee_clp = self.visit_fee_clp
         if commit:
@@ -181,11 +195,18 @@ def phone_fields():
     }
 
 
+def patient_name_field(words):
+    return forms.CharField(
+        label=words.name_label if words else "Nombre completo del paciente", max_length=160,
+        error_messages={"required": "Escribe el nombre."},
+        widget=forms.TextInput(attrs={"autocomplete": "name", "placeholder": "Nombre y apellidos"}))
+
+
 class BookingForm(forms.Form):
     """Step 4. The phone is asked in step 2; only orders that arrive here without one ask for it again."""
     slot = forms.CharField(error_messages={"required": "Elige una hora."})
 
-    def __init__(self, *args, ask_phone=False, ask_patient=False, lab=None, **kwargs):
+    def __init__(self, *args, ask_phone=False, ask_patient=False, ask_name=True, lab=None, **kwargs):
         super().__init__(*args, **kwargs)
         words = lab.vocab if lab else None
         self.ask_phone = ask_phone
@@ -195,10 +216,8 @@ class BookingForm(forms.Form):
         if ask_patient:
             # Asked only when the order didn't give us a name and a valid RUT (or there was no order).
             ask_rut = words.ask_rut if words else True
-            self.fields["patient_name"] = forms.CharField(
-                label=words.name_label if words else "Nombre completo del paciente", max_length=160,
-                error_messages={"required": "Escribe el nombre."},
-                widget=forms.TextInput(attrs={"autocomplete": "name", "placeholder": "Nombre y apellidos"}))
+            if ask_name:
+                self.fields["patient_name"] = patient_name_field(words)
             if ask_rut:
                 self.fields["patient_rut"] = forms.CharField(
                     label=words.rut_label if words else "RUT del paciente", max_length=20,

@@ -192,7 +192,7 @@ def order_detail(request, public_id):
     order = _order(request, public_id)
     _expire_upload(order)
     context = {"order": order, "details_form": OrderDetailsForm(instance=order, lab=order.lab)}
-    if order.is_manual:
+    if order.is_manual and not order.is_service_booking:
         context.update(_lines_context(order))
     context.update(_maps_context(order))
     return render(request, "orders/details.html", context)
@@ -219,14 +219,14 @@ def order_details(request, public_id):
                     order.coverage, "set" if order.address else "missing", order.distance_km, order.visit_fee_clp)
         if partial:
             context = {"order": order}
-            if order.is_manual and "coverage" in form.changed_data:
+            if order.is_manual and not order.is_service_booking and "coverage" in form.changed_data:
                 context.update(_lines_context(order), lines_oob=True)
             return render(request, "orders/partials/details_saved.html", context)
         return redirect("exams", public_id=order.public_id)
     if partial:
         return render(request, "orders/partials/details_saved.html", {"order": order, "form": form})
     context = {"order": order, "details_form": form}
-    if order.is_manual:
+    if order.is_manual and not order.is_service_booking:
         context.update(_lines_context(order))
     context.update(_maps_context(order))
     return render(request, "orders/details.html", context)
@@ -324,10 +324,14 @@ def _needs_patient(order):
     return not order.patient_name or (order.lab.vocab.ask_rut and not order.patient_rut_valid)
 
 
+def _booking_asks(order):
+    return {"lab": order.lab, "ask_phone": not order.contact_phone, "ask_patient": _needs_patient(order),
+            "ask_name": not (order.is_service_booking and order.patient_name)}
+
+
 def _booking_form(order):
     initial = {"patient_name": order.patient_name, "patient_rut": order.patient_rut}
-    return BookingForm(ask_phone=not order.contact_phone, ask_patient=_needs_patient(order), initial=initial,
-                       lab=order.lab)
+    return BookingForm(initial=initial, **_booking_asks(order))
 
 
 def _quote_context(order, exams, booking_form=None, log_offers=True):
@@ -390,15 +394,14 @@ def book(request, public_id):
     exams = _quote_ready(request, order)
     if exams is None:
         return _not_ready_redirect(order)
-    form = BookingForm(request.POST, ask_phone=not order.contact_phone, ask_patient=_needs_patient(order),
-                       lab=order.lab)
+    form = BookingForm(request.POST, **_booking_asks(order))
     if form.is_valid():
         start = slots.parse_slot(form.cleaned_data["slot"])
         if form.ask_phone:
             order.contact_phone = form.cleaned_data["contact_phone"]
             order.save(update_fields=["contact_phone"])
         if form.ask_patient:
-            order.patient_name = form.cleaned_data["patient_name"]
+            order.patient_name = form.cleaned_data.get("patient_name", order.patient_name)
             if "patient_rut" in form.cleaned_data:
                 order.patient_rut, order.patient_rut_valid = form.cleaned_data["patient_rut"], True
             order.save(update_fields=["patient_name", "patient_rut", "patient_rut_valid"])

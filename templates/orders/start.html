@@ -11,11 +11,11 @@
 {% with v=request.lab.vocab %}
 {% if not v.document %}
 <section class="card">
-  <h2>¿Qué necesitas?</h2>
-  <p class="muted">Busca los {{ v.items }}, revisa el precio y elige tu hora en {{ request.lab.name }}.</p>
+  <h2>Reserva en línea</h2>
+  <p class="muted">Primero tus datos, después los {{ v.items }} con su precio y la hora que te acomode en {{ request.lab.name }}.</p>
   <form method="post" action="{% url 'start_manual' %}">
     {% csrf_token %}
-    <button type="submit" class="btn primary">Elegir {{ v.items }}</button>
+    <button type="submit" class="btn primary">Comenzar</button>
   </form>
 </section>
 {% else %}

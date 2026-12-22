@@ -1,3 +1,8 @@
 {% if not order.lab.single_coverage %}{% include "orders/partials/coverage_field.html" %}{% endif %}
 {% if order.lab.home_visits %}{% include "orders/partials/address_fields.html" %}{% endif %}
+{% if form.patient_name %}<div class="field">
+  <label class="small strong" for="{{ form.patient_name.id_for_label }}">{{ form.patient_name.label }}</label>
+  {{ form.patient_name }}
+  {% if form.patient_name.errors %}<span class="error small">{{ form.patient_name.errors.0 }}</span>{% endif %}
+</div>{% endif %}
 {% include "orders/partials/phone_field.html" with hint="Por WhatsApp te confirmamos la reserva y te recordamos tu hora." %}
