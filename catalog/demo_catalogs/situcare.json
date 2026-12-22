@@ -1,0 +1,183 @@
+{
+ "settings": {
+  "visit_base_fee_clp": 0,
+  "visit_fee_per_km_clp": 0,
+  "min_notice_hours": 3,
+  "booking_days_ahead": 14,
+  "service_base_min": 10,
+  "service_per_tube_min": 0,
+  "service_container_min": 0,
+  "fonasa_level": null,
+  "fonasa_bonus_from_price": false,
+  "show_online_payment": true,
+  "track_visits": true,
+  "show_landing": true,
+  "open_on_holidays": false,
+  "whatsapp": "+56 9 8889 9427",
+  "max_visit_km": 20,
+  "instagram_url": "https://www.instagram.com/situ.care/",
+  "headline": "Salud a domicilio para personas mayores",
+  "about": "Geriatras, enfermeras, kinesiólogas y podólogos van a la casa de tu familiar, coordinados como un solo equipo.",
+  "highlights": "Geriatras y enfermeras en un equipo\nReembolsable en Isapre\nSeguimiento de lunes a domingo\nMás de 4.500 personas acompañadas",
+  "service_area": "Las Condes, Vitacura, Lo Barnechea, Providencia, Ñuñoa y La Reina",
+  "faq": "¿Qué incluye la evaluación geriátrica?\n60 minutos en casa para revisar salud física, memoria, ánimo y medicamentos. Al terminar queda un informe escrito, con recetas y órdenes de exámenes si se necesitan.\n\n¿Se puede reembolsar?\nSí, en Isapre según tu plan. Fonasa no bonifica la visita a domicilio.\n\n¿Las enfermeras son universitarias?\nSí, y están inscritas en la Superintendencia de Salud.\n\n¿Hay descuentos con un Plan Situ?\nSí, 10% en enfermería, kinesiología y médico general. Escríbenos por WhatsApp y te contamos cómo funciona.\n\n¿También tienen cuidadoras?\nSí, en turnos de 3 a 24 horas. Se coordinan por WhatsApp.",
+  "hero_static": "labs/hero/situcare.jpg"
+ },
+ "coverages": [
+  {
+   "name": "Isapre",
+   "kind": "isapre",
+   "hint": "con boleta para reembolso"
+  },
+  {
+   "name": "Fonasa",
+   "kind": "fonasa"
+  },
+  {
+   "name": "Particular",
+   "kind": "private"
+  }
+ ],
+ "services": [
+  {
+   "name": "Evaluación geriátrica",
+   "category": "Médicos",
+   "description": "Con informe escrito, recetas y órdenes si se necesitan.",
+   "duration_min": 60,
+   "synonyms": [
+    "geriatra",
+    "memoria"
+   ],
+   "prices": {
+    "Isapre": 120000,
+    "Fonasa": 120000,
+    "Particular": 120000
+   },
+   "prep_text": "Ten a mano los medicamentos que toma y sus últimos exámenes."
+  },
+  {
+   "name": "Médico general",
+   "category": "Médicos",
+   "description": "Cuadros agudos y controles. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "doctor",
+    "médico"
+   ],
+   "prices": {
+    "Isapre": 70000,
+    "Fonasa": 70000,
+    "Particular": 70000
+   }
+  },
+  {
+   "name": "Curación de heridas y escaras",
+   "category": "Enfermería",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "escara",
+    "úlcera",
+    "lesión por presión"
+   ],
+   "prices": {
+    "Isapre": 38000,
+    "Fonasa": 38000,
+    "Particular": 38000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Sonda vesical",
+   "category": "Enfermería",
+   "description": "Instalación, cambio y cuidado. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "foley",
+    "sonda urinaria"
+   ],
+   "prices": {
+    "Isapre": 45000,
+    "Fonasa": 45000,
+    "Particular": 45000
+   },
+   "prep_text": "Ten a mano la indicación médica."
+  },
+  {
+   "name": "Sonda nasogástrica",
+   "category": "Enfermería",
+   "description": "Instalación, cambio y cuidado. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "sng"
+   ],
+   "prices": {
+    "Isapre": 50000,
+    "Fonasa": 50000,
+    "Particular": 50000
+   },
+   "prep_text": "Ten a mano la indicación médica."
+  },
+  {
+   "name": "Administración de medicamentos",
+   "category": "Enfermería",
+   "description": "Intramuscular o intravenosa, con indicación médica. Valor referencial.",
+   "duration_min": 30,
+   "synonyms": [
+    "inyección"
+   ],
+   "prices": {
+    "Isapre": 28000,
+    "Fonasa": 28000,
+    "Particular": 28000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Control de signos vitales y glicemia",
+   "category": "Enfermería",
+   "description": "Valor referencial.",
+   "duration_min": 30,
+   "synonyms": [
+    "presión",
+    "azúcar"
+   ],
+   "prices": {
+    "Isapre": 25000,
+    "Fonasa": 25000,
+    "Particular": 25000
+   }
+  },
+  {
+   "name": "Kinesiología, primera sesión",
+   "category": "Kinesiología y podología",
+   "description": "Evaluación de movilidad, equilibrio y dolor. Valor referencial.",
+   "duration_min": 60,
+   "synonyms": [
+    "kine",
+    "caídas"
+   ],
+   "prices": {
+    "Isapre": 38000,
+    "Fonasa": 38000,
+    "Particular": 38000
+   }
+  },
+  {
+   "name": "Podología, primera atención",
+   "category": "Kinesiología y podología",
+   "description": "Evaluación, tratamiento y plan de seguimiento. Valor referencial.",
+   "duration_min": 120,
+   "synonyms": [
+    "uñas",
+    "pies",
+    "callos"
+   ],
+   "prices": {
+    "Isapre": 42000,
+    "Fonasa": 42000,
+    "Particular": 42000
+   }
+  }
+ ]
+}

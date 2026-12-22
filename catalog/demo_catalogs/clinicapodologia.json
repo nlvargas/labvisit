@@ -1,0 +1,149 @@
+{
+ "settings": {
+  "visit_base_fee_clp": 0,
+  "visit_fee_per_km_clp": 0,
+  "min_notice_hours": 3,
+  "booking_days_ahead": 14,
+  "service_base_min": 10,
+  "service_per_tube_min": 0,
+  "service_container_min": 0,
+  "fonasa_level": null,
+  "fonasa_bonus_from_price": false,
+  "show_online_payment": true,
+  "track_visits": true,
+  "show_landing": true,
+  "open_on_holidays": false,
+  "whatsapp": "+56 9 9835 8662",
+  "max_visit_km": 28,
+  "headline": "Podología clínica a domicilio en el sector oriente",
+  "about": "Podólogos certificados llevan todo el instrumental estéril a tu casa, para niños, adultos y personas mayores.",
+  "highlights": "Podólogos certificados\nInstrumental estéril y sellado\nAtención en casa u oficina\nNiños y adultos mayores",
+  "service_area": "Lo Barnechea, Las Condes, Vitacura, Providencia, La Reina, Ñuñoa y Macul",
+  "faq": "¿Cómo esterilizan el instrumental?\nCada set se lava, se desinfecta y se esteriliza en autoclave o pupinel. Se abre sellado delante de ti.\n\n¿Dónde atienden?\nEn Lo Barnechea, Las Condes, Vitacura, Providencia, La Reina, Ñuñoa y Macul.\n\n¿Atienden a niños y adultos mayores?\nSí, tenemos podología pediátrica y geriátrica.\n\n¿Van a residencias y oficinas?\nSí. Escríbenos por WhatsApp si son varias personas y lo coordinamos.",
+  "hero_static": "labs/hero/clinicapodologia.jpg"
+ },
+ "coverages": [
+  {
+   "name": "Particular",
+   "kind": "private"
+  }
+ ],
+ "services": [
+  {
+   "name": "Podología clínica",
+   "category": "Atención general",
+   "description": "Evaluación y cuidado de uñas y piel. Valor referencial.",
+   "duration_min": 60,
+   "synonyms": [
+    "uñas",
+    "pies",
+    "control"
+   ],
+   "prices": {
+    "Particular": 30000
+   }
+  },
+  {
+   "name": "Podología geriátrica",
+   "category": "Atención general",
+   "description": "Para personas mayores o con movilidad reducida. Valor referencial.",
+   "duration_min": 60,
+   "synonyms": [
+    "adulto mayor"
+   ],
+   "prices": {
+    "Particular": 35000
+   }
+  },
+  {
+   "name": "Podología para diabéticos",
+   "category": "Atención general",
+   "description": "Revisión preventiva y cuidado del pie. Valor referencial.",
+   "duration_min": 60,
+   "synonyms": [
+    "pie diabético",
+    "diabetes"
+   ],
+   "prices": {
+    "Particular": 35000
+   },
+   "prep_text": "Cuéntanos si tienes heridas abiertas o pérdida de sensibilidad en los pies."
+  },
+  {
+   "name": "Podología pediátrica",
+   "category": "Atención general",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "niño",
+    "niña"
+   ],
+   "prices": {
+    "Particular": 30000
+   }
+  },
+  {
+   "name": "Podología deportiva",
+   "category": "Atención general",
+   "description": "Valor referencial.",
+   "duration_min": 60,
+   "synonyms": [
+    "deportista"
+   ],
+   "prices": {
+    "Particular": 32000
+   }
+  },
+  {
+   "name": "Uña encarnada",
+   "category": "Tratamientos",
+   "description": "Onicocriptosis. Valor referencial.",
+   "duration_min": 60,
+   "synonyms": [
+    "onicocriptosis",
+    "uñero"
+   ],
+   "prices": {
+    "Particular": 42000
+   }
+  },
+  {
+   "name": "Uña engrosada",
+   "category": "Tratamientos",
+   "description": "Onicogrifosis. Valor referencial.",
+   "duration_min": 60,
+   "synonyms": [
+    "onicogrifosis"
+   ],
+   "prices": {
+    "Particular": 36000
+   }
+  },
+  {
+   "name": "Callos y ojos de gallo",
+   "category": "Tratamientos",
+   "description": "Helomas plantares o entre los dedos. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "heloma",
+    "callo"
+   ],
+   "prices": {
+    "Particular": 30000
+   }
+  },
+  {
+   "name": "Talones agrietados",
+   "category": "Tratamientos",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "grietas",
+    "piel seca"
+   ],
+   "prices": {
+    "Particular": 30000
+   }
+  }
+ ]
+}

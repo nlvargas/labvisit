@@ -1,0 +1,225 @@
+{
+ "settings": {
+  "visit_base_fee_clp": 0,
+  "visit_fee_per_km_clp": 0,
+  "min_notice_hours": 1,
+  "booking_days_ahead": 14,
+  "service_base_min": 10,
+  "service_per_tube_min": 0,
+  "service_container_min": 0,
+  "fonasa_level": null,
+  "fonasa_bonus_from_price": false,
+  "show_online_payment": true,
+  "track_visits": true,
+  "show_landing": true,
+  "open_on_holidays": true,
+  "whatsapp": "+56 9 9642 6049",
+  "max_visit_km": 25,
+  "headline": "Médico y enfermería a domicilio en Concepción",
+  "about": "Médicos y equipo de enfermería acreditados llegan a tu casa a cualquier hora, para niños, adultos y personas mayores.",
+  "highlights": "Atención 24/7\nProfesionales acreditados\nBoleta para reembolso\nTodas las edades",
+  "service_area": "Concepción y alrededores",
+  "faq": "¿Es reembolsable?\nSí. Emitimos boleta para que gestiones el reembolso con tu Isapre o seguro complementario.\n\n¿Los profesionales están acreditados?\nSí, están acreditados y validados por la Superintendencia de Salud.\n\n¿Cómo puedo pagar?\nCon efectivo, transferencia o tarjeta.\n\n¿Entregan órdenes o licencias médicas?\nSí, el médico las emite cuando corresponde.",
+  "hero_static": "labs/hero/misionmedica.jpg"
+ },
+ "coverages": [
+  {
+   "name": "Isapre",
+   "kind": "isapre",
+   "hint": "con boleta para reembolso"
+  },
+  {
+   "name": "Fonasa",
+   "kind": "fonasa"
+  },
+  {
+   "name": "Particular",
+   "kind": "private"
+  }
+ ],
+ "services": [
+  {
+   "name": "Médico general",
+   "category": "Médicos",
+   "description": "Evaluación, diagnóstico y receta. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "doctor",
+    "médico"
+   ],
+   "prices": {
+    "Isapre": 60000,
+    "Fonasa": 60000,
+    "Particular": 60000
+   }
+  },
+  {
+   "name": "Pediatría",
+   "category": "Médicos",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "pediatra",
+    "niño",
+    "bebé"
+   ],
+   "prices": {
+    "Isapre": 75000,
+    "Fonasa": 75000,
+    "Particular": 75000
+   }
+  },
+  {
+   "name": "Medicina interna",
+   "category": "Médicos",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "internista"
+   ],
+   "prices": {
+    "Isapre": 85000,
+    "Fonasa": 85000,
+    "Particular": 85000
+   }
+  },
+  {
+   "name": "Ginecología",
+   "category": "Médicos",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "ginecólogo"
+   ],
+   "prices": {
+    "Isapre": 85000,
+    "Fonasa": 85000,
+    "Particular": 85000
+   }
+  },
+  {
+   "name": "Broncopulmonar",
+   "category": "Médicos",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "pulmón",
+    "respiratorio"
+   ],
+   "prices": {
+    "Isapre": 85000,
+    "Fonasa": 85000,
+    "Particular": 85000
+   }
+  },
+  {
+   "name": "Curación simple",
+   "category": "Enfermería",
+   "description": "Valor referencial.",
+   "duration_min": 30,
+   "synonyms": [
+    "herida"
+   ],
+   "prices": {
+    "Isapre": 28000,
+    "Fonasa": 28000,
+    "Particular": 28000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación avanzada",
+   "category": "Enfermería",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "escara",
+    "úlcera",
+    "pie diabético"
+   ],
+   "prices": {
+    "Isapre": 38000,
+    "Fonasa": 38000,
+    "Particular": 38000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Inyección intramuscular o subcutánea",
+   "category": "Enfermería",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 20,
+   "synonyms": [
+    "inyectable"
+   ],
+   "prices": {
+    "Isapre": 20000,
+    "Fonasa": 20000,
+    "Particular": 20000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Medicamento endovenoso",
+   "category": "Enfermería",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "ev",
+    "iv"
+   ],
+   "prices": {
+    "Isapre": 32000,
+    "Fonasa": 32000,
+    "Particular": 32000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Sueroterapia",
+   "category": "Enfermería",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 60,
+   "synonyms": [
+    "suero"
+   ],
+   "prices": {
+    "Isapre": 65000,
+    "Fonasa": 65000,
+    "Particular": 65000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Cambio o retiro de sonda",
+   "category": "Enfermería",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "foley",
+    "sonda urinaria"
+   ],
+   "prices": {
+    "Isapre": 40000,
+    "Fonasa": 40000,
+    "Particular": 40000
+   },
+   "prep_text": "Ten a mano la indicación médica."
+  },
+  {
+   "name": "Control de presión y diabetes",
+   "category": "Enfermería",
+   "description": "Valor referencial.",
+   "duration_min": 30,
+   "synonyms": [
+    "hipertensión",
+    "glicemia"
+   ],
+   "prices": {
+    "Isapre": 22000,
+    "Fonasa": 22000,
+    "Particular": 22000
+   }
+  }
+ ]
+}

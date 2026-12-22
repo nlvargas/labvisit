@@ -34,6 +34,14 @@ VOCAB = {
         done="Atención realizada.", results="Resultados", patient_data="Datos del paciente",
         address_question="¿Dónde atendemos al paciente?",
     ),
+    "podiatry": dict(
+        service="podología", item="servicio", items="servicios", items_cap="Servicios",
+        document="", patient="paciente", patient_cap="Paciente",
+        name_label="Nombre completo del paciente", rut_label="RUT del paciente",
+        search_hint="Ej: uña encarnada, callos, control", typed_example="uña encarnada, callos",
+        done="Atención realizada.", results="Resultados", patient_data="Datos del paciente",
+        address_question="¿Dónde atendemos al paciente?",
+    ),
     "carwash": dict(
         service="lavado", item="servicio", items="servicios", items_cap="Servicios",
         document="", patient="cliente", patient_cap="Cliente",
@@ -46,6 +54,10 @@ VOCAB = {
         coverage_phrase="Vehículo {}.",
     ),
 }
+
+# Doctors, nurses and therapists under one roof.
+VOCAB["homecare"] = {**VOCAB["nursing"], "service": "salud", "search_hint": "Ej: médico, curación, sonda",
+                     "typed_example": "médico general, curación de herida"}
 
 # Defaults for businesses that charge by health coverage.
 COMMON = dict(

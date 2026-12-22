@@ -66,14 +66,23 @@ class CloneLabTests(TestCase):
         self.assertFalse(lab.exams.filter(name="Hemograma", fonasa_code__gt="").exists())
         self.assertEqual(sorted(lab.opening_hours.values_list("weekday", flat=True)), [0, 1, 2, 3, 4, 5])
 
-    def test_nursing_demos_have_their_page_and_no_order_upload(self):
+    def test_health_at_home_demos_have_their_page_and_no_order_upload(self):
         from django.core.management import call_command
         call_command("seed_demo", "--slug", "demo", "--name", "Demo", stdout=open("/dev/null", "w"))
-        for slug in ("enfermeriatucasa", "cuidadosentuhogar"):
+        for slug, business, service in (
+                ("enfermeriatucasa", "nursing", "Curación de pie diabético"),
+                ("cuidadosentuhogar", "nursing", "Curación de pie diabético"),
+                ("curacionesdomicilio", "nursing", "Manejo de ostomías"),
+                ("tuenfermeraencasa", "nursing", "Extracción de puntos"),
+                ("situcare", "homecare", "Evaluación geriátrica"),
+                ("misionmedica", "homecare", "Pediatría"),
+                ("clinicapodologia", "podiatry", "Uña encarnada")):
             call_command("clone_lab", slug, "--name", slug, "--color", "#0b7a85", "--lat", "-33.42", "--lng", "-70.61",
-                         "--business", "nursing", "--catalog", slug, stdout=open("/dev/null", "w"))
+                         "--business", business, "--catalog", slug, "--hours", "0-6=00:00-23:59",
+                         stdout=open("/dev/null", "w"))
             page = self.client.get("/", headers={"host": f"{slug}.localhost"})
-            self.assertContains(page, "Curación de pie diabético")
+            self.assertContains(page, service)
+            self.assertContains(page, "Lunes a domingo: las 24 horas")
             booking = self.client.get("/reservar/", headers={"host": f"{slug}.localhost"})
             self.assertContains(booking, "Comenzar")
             self.assertNotContains(booking, "orden médica")

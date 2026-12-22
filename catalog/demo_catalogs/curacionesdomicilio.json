@@ -1,0 +1,170 @@
+{
+ "settings": {
+  "visit_base_fee_clp": 0,
+  "visit_fee_per_km_clp": 0,
+  "min_notice_hours": 3,
+  "booking_days_ahead": 14,
+  "service_base_min": 10,
+  "service_per_tube_min": 0,
+  "service_container_min": 0,
+  "fonasa_level": null,
+  "fonasa_bonus_from_price": false,
+  "show_online_payment": true,
+  "track_visits": true,
+  "show_landing": true,
+  "open_on_holidays": false,
+  "whatsapp": "+56 9 5878 8222",
+  "max_visit_km": 32,
+  "instagram_url": "https://www.instagram.com/curacionesadomiciliovina",
+  "headline": "Curaciones a domicilio en Viña del Mar",
+  "about": "Enfermería profesional para curaciones simples y avanzadas, inyecciones, sondas y ostomías, con técnica estéril y en tu casa.",
+  "highlights": "Especialistas en heridas complejas\nTécnica estéril\nLlevamos los insumos\nLunes a domingo",
+  "service_area": "Viña del Mar, Reñaca, Concón, Quilpué, Villa Alemana, Peñablanca y Valparaíso",
+  "faq": "¿Dónde atienden?\nEn Viña del Mar, Reñaca, Concón, Quilpué, Villa Alemana, Peñablanca y Valparaíso.\n\n¿Tengo que comprar los insumos?\nNo para inyecciones ni sondas: los llevamos nosotros. Solo necesitas un espacio limpio y con buena luz.\n\n¿Cada cuánto se hace la curación?\nDepende del estado de la herida. En fases agudas puede ser cada 24 a 48 horas, y después se van espaciando las visitas.\n\n¿Necesito indicación médica para una inyección?\nSí. La frecuencia y la dosis dependen de tu indicación médica.",
+  "hero_static": "labs/hero/curacionesdomicilio.jpg"
+ },
+ "coverages": [
+  {
+   "name": "Particular",
+   "kind": "private"
+  }
+ ],
+ "services": [
+  {
+   "name": "Curación postoperatoria",
+   "category": "Curaciones",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "operación",
+    "cirugía",
+    "simple"
+   ],
+   "prices": {
+    "Particular": 28000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de pie diabético",
+   "category": "Curaciones",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "diabetes",
+    "pie"
+   ],
+   "prices": {
+    "Particular": 35000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de escaras",
+   "category": "Curaciones",
+   "description": "Lesiones por presión. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "escara",
+    "lesión por presión"
+   ],
+   "prices": {
+    "Particular": 35000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de úlceras venosas y arteriales",
+   "category": "Curaciones",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "várices",
+    "úlcera"
+   ],
+   "prices": {
+    "Particular": 35000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de quemaduras",
+   "category": "Curaciones",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "quemadura"
+   ],
+   "prices": {
+    "Particular": 32000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Inyección intramuscular",
+   "category": "Procedimientos",
+   "description": "Con indicación médica. Insumos incluidos. Valor referencial.",
+   "duration_min": 20,
+   "synonyms": [
+    "inyectable"
+   ],
+   "prices": {
+    "Particular": 18000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Inyección subcutánea",
+   "category": "Procedimientos",
+   "description": "Con indicación médica. Insumos incluidos. Valor referencial.",
+   "duration_min": 20,
+   "synonyms": [
+    "anticoagulante"
+   ],
+   "prices": {
+    "Particular": 18000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Manejo de ostomías",
+   "category": "Procedimientos",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "colostomía",
+    "ileostomía",
+    "bolsa"
+   ],
+   "prices": {
+    "Particular": 32000
+   }
+  },
+  {
+   "name": "Instalación de sonda Foley",
+   "category": "Procedimientos",
+   "description": "Insumos incluidos. Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "sonda urinaria"
+   ],
+   "prices": {
+    "Particular": 38000
+   },
+   "prep_text": "Ten a mano la indicación médica."
+  },
+  {
+   "name": "Instalación de sonda nasogástrica",
+   "category": "Procedimientos",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "sng"
+   ],
+   "prices": {
+    "Particular": 42000
+   },
+   "prep_text": "Ten a mano la indicación médica."
+  }
+ ]
+}

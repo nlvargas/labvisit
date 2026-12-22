@@ -1,0 +1,195 @@
+{
+ "settings": {
+  "visit_base_fee_clp": 0,
+  "visit_fee_per_km_clp": 0,
+  "min_notice_hours": 3,
+  "booking_days_ahead": 14,
+  "service_base_min": 10,
+  "service_per_tube_min": 0,
+  "service_container_min": 0,
+  "fonasa_level": null,
+  "fonasa_bonus_from_price": false,
+  "show_online_payment": true,
+  "track_visits": true,
+  "show_landing": true,
+  "open_on_holidays": false,
+  "whatsapp": "+56 9 7193 8914",
+  "max_visit_km": 50,
+  "headline": "Tu enfermera en casa, en la Región de Valparaíso",
+  "about": "Enfermeras tituladas con más de 10 años de experiencia en heridas, procedimientos y cuidados postoperatorios en tu hogar.",
+  "highlights": "Registro en la Superintendencia de Salud\nMás de 10 años de experiencia\nInsumos certificados y descartables\nEspecialistas en heridas",
+  "service_area": "Viña del Mar, Valparaíso, Concón, Quilpué, Villa Alemana y Olmué",
+  "faq": "¿Las enfermeras están registradas?\nSí, son tituladas y tienen registro activo en la Superintendencia de Salud.\n\n¿Dónde atienden?\nEn Viña del Mar, Valparaíso, Concón, Quilpué, Villa Alemana y Olmué. Si tu comuna no aparece, escríbenos y evaluamos tu caso.\n\n¿Enseñan a la familia a cuidar al paciente?\nSí, orientamos a los familiares sobre los cuidados y el tratamiento.\n\n¿Tienen cuidado nocturno?\nSí. Escríbenos por WhatsApp para coordinarlo.",
+  "hero_static": "labs/hero/tuenfermeraencasa.jpg"
+ },
+ "coverages": [
+  {
+   "name": "Particular",
+   "kind": "private"
+  }
+ ],
+ "services": [
+  {
+   "name": "Curación postoperatoria",
+   "category": "Heridas",
+   "description": "Curación de la zona operada. Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "operación",
+    "cirugía"
+   ],
+   "prices": {
+    "Particular": 28000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Extracción de puntos",
+   "category": "Heridas",
+   "description": "Valor referencial.",
+   "duration_min": 30,
+   "synonyms": [
+    "retiro de puntos",
+    "suturas"
+   ],
+   "prices": {
+    "Particular": 25000
+   }
+  },
+  {
+   "name": "Curación de úlcera venosa o arterial",
+   "category": "Heridas",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "várices",
+    "úlcera"
+   ],
+   "prices": {
+    "Particular": 36000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de úlcera por presión",
+   "category": "Heridas",
+   "description": "Escaras. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "escara"
+   ],
+   "prices": {
+    "Particular": 36000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Curación de pie diabético",
+   "category": "Heridas",
+   "description": "Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "diabetes",
+    "pie"
+   ],
+   "prices": {
+    "Particular": 36000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Ostomías y fístulas",
+   "category": "Heridas",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "colostomía",
+    "bolsa"
+   ],
+   "prices": {
+    "Particular": 34000
+   }
+  },
+  {
+   "name": "Lesiones postraumáticas",
+   "category": "Heridas",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "golpe",
+    "herida"
+   ],
+   "prices": {
+    "Particular": 30000
+   },
+   "prep_text": "Ten a mano tus indicaciones médicas y el último informe de la herida, si lo tienes."
+  },
+  {
+   "name": "Medicamento intramuscular o subcutáneo",
+   "category": "Procedimientos",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 20,
+   "synonyms": [
+    "inyección"
+   ],
+   "prices": {
+    "Particular": 18000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Medicamento endovenoso",
+   "category": "Procedimientos",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 45,
+   "synonyms": [
+    "iv",
+    "suero"
+   ],
+   "prices": {
+    "Particular": 30000
+   },
+   "prep_text": "Ten a mano la orden médica y el medicamento indicado."
+  },
+  {
+   "name": "Instalación de sonda Foley",
+   "category": "Procedimientos",
+   "description": "Valor referencial.",
+   "duration_min": 40,
+   "synonyms": [
+    "sonda urinaria"
+   ],
+   "prices": {
+    "Particular": 38000
+   },
+   "prep_text": "Ten a mano la indicación médica."
+  },
+  {
+   "name": "Nebulización y oxigenoterapia",
+   "category": "Procedimientos",
+   "description": "Con indicación médica. Valor referencial.",
+   "duration_min": 30,
+   "synonyms": [
+    "oxígeno"
+   ],
+   "prices": {
+    "Particular": 25000
+   },
+   "prep_text": "Ten a mano la indicación médica."
+  },
+  {
+   "name": "Control de enfermería",
+   "category": "Procedimientos",
+   "description": "Presión, glicemia, colesterol, peso e IMC. Valor referencial.",
+   "duration_min": 30,
+   "synonyms": [
+    "presión",
+    "glicemia",
+    "colesterol"
+   ],
+   "prices": {
+    "Particular": 20000
+   }
+  }
+ ]
+}

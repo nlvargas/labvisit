@@ -43,6 +43,8 @@ class Lab(models.Model):
         PHYSIO = "physio", "Kinesiología"
         CARWASH = "carwash", "Lavado de autos"
         NURSING = "nursing", "Enfermería"
+        HOMECARE = "homecare", "Salud a domicilio"
+        PODIATRY = "podiatry", "Podología"
 
     name = models.CharField(max_length=120)
     slug = models.SlugField(unique=True, help_text="The lab's subdomain, for example 'biodata'.")

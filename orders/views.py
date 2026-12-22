@@ -132,7 +132,8 @@ def _hours_summary(lab):
         name = (f"{days[weekdays[0]]} a {days[weekdays[-1]].lower()}"
                 if len(weekdays) > 1 and weekdays == list(range(weekdays[0], weekdays[-1] + 1))
                 else ", ".join(days[d] for d in weekdays))
-        lines.append(f"{name}: {opens:%H:%M} a {closes:%H:%M}")
+        all_day = f"{opens:%H:%M}" == "00:00" and f"{closes:%H:%M}" == "23:59"
+        lines.append(f"{name}: las 24 horas" if all_day else f"{name}: {opens:%H:%M} a {closes:%H:%M}")
     return lines
 
 
